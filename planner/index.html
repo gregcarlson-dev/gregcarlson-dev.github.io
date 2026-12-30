@@ -295,7 +295,7 @@
         <h2>Sun &amp; light</h2>
         <div class="slider-row">
           <label for="timeSlider">Time of day</label>
-          <input type="range" id="timeSlider" min="0" max="24" step="0.25" value="12" />
+          <input type="range" id="timeSlider" min="0" max="24" step="0.25" value="16.5" />
           <output id="timeOut">12:00 PM</output>
         </div>
         <div class="row">
@@ -364,10 +364,10 @@
         country: { w:209, d:417, setback:95, label:'Country · 2 acres (209 × 417 ft)', acres:'87,120 sq ft · 2.00 acres', lotCost:94000, drive:'gravel' }
       };
       var state = {
-        lot:'suburb', floors:2, HW:36, HD:32,
+        style:'farmhouse', lot:'suburb', floors:2, HW:36, HD:32,
         roof:'gable', siding:'siding', sidingColor:'#e9e2d2', roofColor:'#4b4b50',
         finish:'wood', garage:2, porch:true, chimney:false,
-        view:'exterior', focusFloor:1, time:12, snap:true
+        view:'exterior', focusFloor:1, time:16.5, snap:true
       };
       function lot(){ return LOTS[state.lot]; }
       function garageW(){ return state.garage === 2 ? 22 : (state.garage === 1 ? 13 : 0); }
@@ -385,11 +385,12 @@
       scene.background = new THREE.Color(0xa8c6dd);
       var camera = new THREE.PerspectiveCamera(50, 1, 0.1, 2500);
       var renderer = new THREE.WebGLRenderer({ antialias:true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      var LOWGPU = (window.innerWidth < 900) || (navigator.deviceMemory && navigator.deviceMemory < 4);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOWGPU ? 1.5 : 2));
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.1;
+      renderer.toneMappingExposure = 1.0;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       container.appendChild(renderer.domElement);
 
@@ -406,8 +407,8 @@
       scene.add(hemi);
       var sun = new THREE.DirectionalLight(0xfff3e0, 3);
       sun.castShadow = true;
-      sun.shadow.mapSize.set(2048, 2048);
-      sun.shadow.bias = -0.0004;
+      sun.shadow.mapSize.set(LOWGPU ? 2048 : 4096, LOWGPU ? 2048 : 4096);
+      sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.035; sun.shadow.radius = 4;
       scene.add(sun); scene.add(sun.target);
 
       /* ============ Helpers ============ */
@@ -574,10 +575,98 @@
         }
       },1,1);
 
+
+      /* ============ High-detail textures (v2.2): 1024px, colour variation + bump relief ============ */
+      function rnd(i){ var x = Math.sin(i*12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); }
+      function grain(g, w, h, amt, seed){
+        var im = g.getImageData(0,0,w,h), d = im.data;
+        for (var i=0, n=w*h; i<n; i++){ var v = (rnd(i + seed) - 0.5) * amt; d[i*4] += v; d[i*4+1] += v; d[i*4+2] += v; }
+        g.putImageData(im,0,0);
+      }
+      function hiTex(w, h, draw, repX, repY, isData){
+        var t = canvasTex(w, h, draw, repX, repY);
+        if (isData) t.colorSpace = THREE.NoColorSpace;
+        t.anisotropy = renderer.capabilities.getMaxAnisotropy ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
+        t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+        return t;
+      }
+      function lapRows(g, w, h, bump){
+        var row = 64;
+        for (var y=0; y<h; y+=row){
+          var gr = g.createLinearGradient(0, y, 0, y + row);
+          if (bump){ gr.addColorStop(0, '#404040'); gr.addColorStop(0.08, '#d8d8d8'); gr.addColorStop(0.9, '#9a9a9a'); gr.addColorStop(1, '#202020'); }
+          else { gr.addColorStop(0, 'rgba(0,0,0,0.30)'); gr.addColorStop(0.07, 'rgba(255,255,255,0.10)'); gr.addColorStop(0.85, 'rgba(0,0,0,0.02)'); gr.addColorStop(1, 'rgba(0,0,0,0.22)'); }
+          g.fillStyle = gr; g.fillRect(0, y, w, row);
+        }
+      }
+      sidingTex = hiTex(1024,1024,function(g,w,h){ g.fillStyle='#f4f4f2'; g.fillRect(0,0,w,h); lapRows(g,w,h,false); grain(g,w,h,10,3);
+        for (var i=0;i<180;i++){ g.fillStyle='rgba(120,110,95,'+(0.015+rnd(i)*0.03)+')'; g.fillRect(rnd(i*3)*w, rnd(i*7)*h, 30+rnd(i*5)*160, 2); } },3,1);
+      var sidingBump = hiTex(1024,1024,function(g,w,h){ g.fillStyle='#999'; g.fillRect(0,0,w,h); lapRows(g,w,h,true); grain(g,w,h,14,5); },3,1,true);
+      function brickDraw(bump){ return function(g,w,h){
+        g.fillStyle = bump ? '#262626' : '#b9ad9c'; g.fillRect(0,0,w,h);
+        var bh = 64, bw = 196, m = 9;
+        for (var r=0; r*bh<h+bh; r++){ var off = (r%2)*bw/2;
+          for (var c=-1; c*bw<w+bw; c++){
+            var k = r*31 + c*17, v = rnd(k)*34 - 17, hue = rnd(k+9);
+            if (bump){ g.fillStyle = 'rgb(' + (190+v) + ',' + (190+v) + ',' + (190+v) + ')'; }
+            else { var R = 150 + v + hue*22, G = 74 + v*0.6 + hue*8, B = 56 + v*0.4; if (rnd(k+3) > 0.86){ R -= 32; G -= 18; B -= 12; }
+                   g.fillStyle = 'rgb(' + Math.round(R) + ',' + Math.round(G) + ',' + Math.round(B) + ')'; }
+            g.fillRect(c*bw + off + m/2, r*bh + m/2, bw - m, bh - m);
+          }
+        }
+        grain(g,w,h,bump?26:16,11);
+      }; }
+      brickTex = hiTex(1024,1024,brickDraw(false),3,2);
+      var brickBump = hiTex(1024,1024,brickDraw(true),3,2,true);
+      function stoneDraw(bump){ return function(g,w,h){
+        g.fillStyle = bump ? '#1e1e1e' : '#7d766b'; g.fillRect(0,0,w,h);
+        for (var i=0;i<260;i++){
+          var x = rnd(i*2.1)*w, y = rnd(i*5.3)*h, rw = 70 + rnd(i*7.7)*130, rh = 44 + rnd(i*3.9)*60, v = rnd(i*1.3)*50 - 25;
+          if (bump){ g.fillStyle = 'rgb(' + Math.round(170+v) + ',' + Math.round(170+v) + ',' + Math.round(170+v) + ')'; }
+          else { var warm = rnd(i*9.1)*18; g.fillStyle = 'rgb(' + Math.round(146+v+warm) + ',' + Math.round(138+v+warm*0.6) + ',' + Math.round(124+v) + ')'; }
+          g.beginPath(); g.roundRect(x, y, rw, rh, 16 + rnd(i)*14); g.fill();
+        }
+        grain(g,w,h,bump?30:22,17);
+      }; }
+      stoneTex = hiTex(1024,1024,stoneDraw(false),3,2);
+      var stoneBump = hiTex(1024,1024,stoneDraw(true),3,2,true);
+      function shingleDraw(bump){ return function(g,w,h){
+        g.fillStyle = bump ? '#202020' : '#56565b'; g.fillRect(0,0,w,h);
+        var rh = 64, tw = 128;
+        for (var r=0; r*rh<h; r++){ var off = (r%2)*tw/2 + rnd(r)*20;
+          for (var c=-1; c*tw<w+tw; c++){
+            var k = r*23 + c*11, v = rnd(k)*30 - 15, tabW = tw - 4 - rnd(k+1)*10;
+            var gr = g.createLinearGradient(0, r*rh, 0, r*rh + rh);
+            if (bump){ gr.addColorStop(0, '#707070'); gr.addColorStop(0.9, '#c8c8c8'); gr.addColorStop(1, '#303030'); }
+            else { var b = 104 + v; gr.addColorStop(0, 'rgb(' + Math.round(b-22) + ',' + Math.round(b-22) + ',' + Math.round(b-18) + ')'); gr.addColorStop(0.92, 'rgb(' + Math.round(b) + ',' + Math.round(b) + ',' + Math.round(b+4) + ')'); gr.addColorStop(1, 'rgb(40,40,44)'); }
+            g.fillStyle = gr; g.fillRect(c*tw + off + 2, r*rh, tabW, rh - 2);
+          }
+        }
+        grain(g,w,h,bump?40:34,23);
+      }; }
+      shingleTex = hiTex(1024,1024,shingleDraw(false),4,4);
+      var shingleBump = hiTex(1024,1024,shingleDraw(true),4,4,true);
+      grassTex = hiTex(1024,1024,function(g,w,h){
+        g.fillStyle = '#5e7d3c'; g.fillRect(0,0,w,h);
+        for (var i=0;i<900;i++){ var x=rnd(i*1.7)*w, y=rnd(i*4.1)*h, r=20+rnd(i*2.9)*90, v=rnd(i*6.3);
+          g.fillStyle = v>0.6 ? 'rgba(126,150,72,0.22)' : (v>0.3 ? 'rgba(70,98,44,0.22)' : 'rgba(150,140,80,0.12)');
+          g.beginPath(); g.arc(x,y,r,0,7); g.fill(); }
+        for (var j=0;j<26000;j++){ var gx=rnd(j*3.3)*w, gy=rnd(j*7.9)*h, v2=rnd(j*1.1);
+          g.strokeStyle = v2>0.5 ? 'rgba(150,178,92,0.55)' : 'rgba(52,80,34,0.5)'; g.lineWidth = 1.4;
+          g.beginPath(); g.moveTo(gx,gy); g.lineTo(gx + (rnd(j)-0.5)*5, gy - 4 - rnd(j*2)*7); g.stroke(); }
+        grain(g,w,h,14,29);
+      },70,70);
+      concreteTex = hiTex(1024,1024,function(g,w,h){
+        g.fillStyle = '#bdbcb6'; g.fillRect(0,0,w,h);
+        for (var i=0;i<500;i++){ g.fillStyle='rgba(' + (rnd(i)>0.5?'255,255,255':'60,60,55') + ',' + (0.02+rnd(i*3)*0.05) + ')'; g.beginPath(); g.arc(rnd(i*2)*w, rnd(i*5)*h, 10+rnd(i*7)*70, 0, 7); g.fill(); }
+        grain(g,w,h,22,31);
+        g.strokeStyle='rgba(80,80,76,0.6)'; g.lineWidth=5; g.beginPath(); g.moveTo(w/2,0); g.lineTo(w/2,h); g.moveTo(0,h/2); g.lineTo(w,h/2); g.stroke();
+      },2,8);
+
       /* ============ Shared materials ============ */
       var MAT = {
         trim: std(0xf7f6f3, 0.7),
-        glass: new THREE.MeshPhysicalMaterial({ color:0xc5d7e6, roughness:0.06, metalness:0, transparent:true, opacity:0.4, depthWrite:false, side:THREE.DoubleSide }),
+        glass: new THREE.MeshPhysicalMaterial({ color:0x9fb6c8, roughness:0.03, metalness:0.1, reflectivity:0.9, clearcoat:1, clearcoatRoughness:0.02, envMapIntensity:2.2, transparent:true, opacity:0.55, depthWrite:false, side:THREE.DoubleSide }),
         concrete: new THREE.MeshStandardMaterial({ map:concreteTex, roughness:0.95 }),
         gravel: new THREE.MeshStandardMaterial({ map:gravelTex, roughness:1 }),
         asphalt: std(0x333336, 0.97),
@@ -592,13 +681,40 @@
         doorRed: std(0x7e2f26, 0.5),
         black: std(0x1c1c1e, 0.5, 0.3)
       };
+
+      /* organic canopy clumps (v2.2): subdivided + noise-displaced, with a dappled leaf texture */
+      var _leafGeoCache = {};
+      function leafGeo(r){
+        var key = Math.round(r*10);
+        if (_leafGeoCache[key]) return _leafGeoCache[key];
+        var gg = new THREE.IcosahedronGeometry(r, 3), pos = gg.attributes.position, v = new THREE.Vector3();
+        for (var i=0;i<pos.count;i++){
+          v.fromBufferAttribute(pos, i);
+          var n = 0.82 + 0.26*rnd(Math.round(v.x*7)*131 + Math.round(v.y*7)*17 + Math.round(v.z*7)*7 + key) + 0.08*Math.sin(v.x*3.1 + v.z*2.3);
+          v.multiplyScalar(n); pos.setXYZ(i, v.x, v.y*0.92, v.z);
+        }
+        gg.computeVertexNormals();
+        _leafGeoCache[key] = gg; return gg;
+      }
+      var leafTex = hiTex(512,512,function(g,w,h){
+        g.fillStyle = '#808080'; g.fillRect(0,0,w,h);
+        for (var i=0;i<5200;i++){ var x=rnd(i*1.9)*w, y=rnd(i*3.7)*h, v=rnd(i*5.1);
+          g.fillStyle = v>0.66 ? 'rgba(255,255,230,0.35)' : (v>0.33 ? 'rgba(0,0,0,0.30)' : 'rgba(40,60,20,0.25)');
+          g.beginPath(); g.ellipse(x, y, 4+rnd(i)*7, 2+rnd(i*2)*4, rnd(i*3)*3.14, 0, 7); g.fill(); }
+      },3,3);
+      var leafBump = hiTex(512,512,function(g,w,h){
+        g.fillStyle = '#666'; g.fillRect(0,0,w,h);
+        for (var i=0;i<5200;i++){ g.fillStyle = rnd(i*7.3)>0.5 ? '#ddd' : '#222'; g.beginPath(); g.ellipse(rnd(i*1.9)*w, rnd(i*3.7)*h, 4+rnd(i)*7, 2+rnd(i*2)*4, rnd(i*3)*3.14, 0, 7); g.fill(); }
+      },3,3,true);
+      [MAT.leaf, MAT.leaf2, MAT.leafDark, MAT.pine].forEach(function(m){ m.map = leafTex; m.bumpMap = leafBump; m.bumpScale = 3; m.roughness = 0.82; m.needsUpdate = true; });
+      MAT.trunk.bumpMap = stoneBump; MAT.trunk.bumpScale = 2; MAT.trunk.needsUpdate = true;
       function sidingMaterial(){
-        if (state.siding === 'brick') return new THREE.MeshStandardMaterial({ map:brickTex, roughness:0.9 });
-        if (state.siding === 'stone') return new THREE.MeshStandardMaterial({ map:stoneTex, roughness:0.95 });
-        return new THREE.MeshStandardMaterial({ map:sidingTex, color:new THREE.Color(state.sidingColor), roughness:0.8 });
+        if (state.siding === 'brick') return new THREE.MeshStandardMaterial({ map:brickTex, bumpMap:brickBump, bumpScale:2.2, roughness:0.88 });
+        if (state.siding === 'stone') return new THREE.MeshStandardMaterial({ map:stoneTex, bumpMap:stoneBump, bumpScale:3, roughness:0.93 });
+        return new THREE.MeshStandardMaterial({ map:sidingTex, bumpMap:sidingBump, bumpScale:1.6, color:new THREE.Color(state.sidingColor), roughness:0.72 });
       }
       function roofMaterial(){
-        return new THREE.MeshStandardMaterial({ map:shingleTex, color:new THREE.Color(state.roofColor), roughness:0.92 });
+        return new THREE.MeshStandardMaterial({ map:shingleTex, bumpMap:shingleBump, bumpScale:2.4, color:new THREE.Color(state.roofColor), roughness:0.9 });
       }
       function floorMaterial(){
         if (state.finish === 'carpet') return new THREE.MeshStandardMaterial({ map:carpetTex, roughness:0.98 });
@@ -715,11 +831,17 @@
           [-1, 1].forEach(function(sgn){
             var nb = new THREE.Group();
             var nw = 30, nd = 28;
-            var bodyM = std(sgn < 0 ? 0xd8cfbc : 0xb9c4c9, 0.9);
+            var bodyM = sgn < 0
+              ? new THREE.MeshStandardMaterial({ map:sidingTex, bumpMap:sidingBump, bumpScale:1.4, color:0xd9d0bd, roughness:0.75 })
+              : new THREE.MeshStandardMaterial({ map:brickTex, bumpMap:brickBump, bumpScale:2, color:0xd8c8c0, roughness:0.88 });
             var bd = box(nw, 10, nd, bodyM, 0, 5, 0); bd.castShadow = false; nb.add(bd);
-            var rf = new THREE.Mesh(new THREE.ConeGeometry(1, 6, 4), std(0x55555c, 0.95));
-            rf.rotation.y = Math.PI/4;
-            rf.scale.set(nw*0.78, 1, nd*0.78);
+            [-9, 0, 9].forEach(function(wx){
+              var wn = box(3.2, 3.6, 0.2, std(0x2a3440, 0.08, 0.3), wx, 5.6, -nd/2 - 0.05); wn.castShadow = false; nb.add(wn);
+              var wf = box(3.7, 4.1, 0.12, MAT.trim, wx, 5.6, -nd/2 + 0.02); wf.castShadow = false; nb.add(wf);
+            });
+            var rf = new THREE.Mesh(new THREE.ConeGeometry(1, 6, 4), new THREE.MeshStandardMaterial({ map:shingleTex, bumpMap:shingleBump, bumpScale:2, color:sgn < 0 ? 0x5b5148 : 0x46474d, roughness:0.9 }));
+            rf.geometry.rotateY(Math.PI/4);
+            rf.scale.set((nw/2 + 1)/0.7071, 1, (nd/2 + 1)/0.7071);
             rf.position.y = 13; rf.castShadow = false; nb.add(rf);
             nb.position.set(sgn * (L.w/2 + nw/2 + 9), 0, cz);
             lotGroup.add(nb);
@@ -794,6 +916,8 @@
         scene.add(houseGroup);
         floorWallGroups = [];
         var HW = state.HW, HD = state.HD, hx = houseX(), hz = houseZ();
+        var LOOK = STYLE_LOOK[state.style || 'farmhouse'] || STYLE_LOOK.farmhouse;
+        MAT.trim.color.set(LOOK.trim); MAT.doorRed.color.set(LOOK.door);
         var ext = sidingMaterial(), roofM = roofMaterial(), flrM = floorMaterial();
         var wt = 0.5;
 
@@ -897,8 +1021,7 @@
           var ridge = box(HW + ov*2, 0.22, 0.5, roofM, hx, topY + roofH, hz);
           roofGroup.add(ridge);
         } else if (state.roof === 'hip'){
-          var hip = new THREE.Mesh(new THREE.ConeGeometry(1, roofH, 4, 1), roofM);
-          hip.rotation.y = Math.PI/4;
+          var hip = new THREE.Mesh(new THREE.ConeGeometry(1, roofH, 4, 1).rotateY(Math.PI/4), roofM);
           hip.scale.set((HW/2 + ov)/0.7071, 1, (HD/2 + ov)/0.7071);
           hip.position.set(hx, topY + roofH/2, hz);
           hip.castShadow = true; hip.receiveShadow = true;
@@ -914,9 +1037,57 @@
             roofGroup.add(par);
           });
         }
+
+        /* ---- exterior details (v2.2): fascia, gutters, corner boards, shutters ---- */
+        (function(){
+          var gutterM = std(0xe9e7e2, 0.45, 0.35), fasciaM = MAT.trim;
+          if (LOOK.trim === '#202124') gutterM = std(0x232427, 0.45, 0.4);
+          var eaveY = totalH() - STRUCT + 0.1, ovE = 1.6;
+          function eave(len, x, z, alongX){
+            var f = box(alongX ? len : 0.22, 0.75, alongX ? 0.22 : len, fasciaM, x, eaveY - 0.25, z); f.castShadow = false; houseGroup.add(f);
+            var gt = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, len, 14, 1, false, 0, Math.PI), gutterM);
+            gt.rotation.set(alongX ? 0 : Math.PI/2, 0, alongX ? Math.PI/2 : 0);
+            gt.position.set(x + (alongX ? 0 : (x > hx ? 0.3 : -0.3)), eaveY - 0.45, z + (alongX ? (z > hz ? 0.3 : -0.3) : 0)); houseGroup.add(gt);
+          }
+          if (state.roof === 'gable'){
+            eave(HW + ovE*2, hx, hz - HD/2 - ovE, true); eave(HW + ovE*2, hx, hz + HD/2 + ovE, true);
+          } else if (state.roof === 'hip'){
+            eave(HW + ovE*2, hx, hz - HD/2 - ovE, true); eave(HW + ovE*2, hx, hz + HD/2 + ovE, true);
+            eave(HD + ovE*2, hx - HW/2 - ovE, hz, false); eave(HD + ovE*2, hx + HW/2 + ovE, hz, false);
+          }
+          if (state.roof !== 'flat'){
+            [[hx - HW/2 - 0.2, hz - HD/2 - 0.2],[hx + HW/2 + 0.2, hz - HD/2 - 0.2]].forEach(function(c){
+              var ds = box(0.32, eaveY - 0.6, 0.32, gutterM, c[0], (eaveY - 0.6)/2, c[1] - 0.15); ds.castShadow = false; houseGroup.add(ds);
+            });
+          }
+          if (LOOK.corner && state.siding === 'siding'){
+            var ch = totalH() - STRUCT;
+            [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(c){
+              var cb = box(0.55, ch, 0.55, MAT.trim, hx + c[0]*(HW/2 + 0.02), ch/2 + SLAB*0.5, hz + c[1]*(HD/2 + 0.02)); cb.castShadow = false; houseGroup.add(cb);
+            });
+          }
+          if (LOOK.shutters){
+            var shM = std(new THREE.Color(LOOK.shutters).getHex(), 0.55);
+            var dOp = { x0:-HW*0.22 - 1.7, x1:-HW*0.22 + 1.7 };
+            for (var f2 = 1; f2 <= state.floors; f2++){
+              var ops = windowOps(HW, 2.7, 6.3, f2 === 1 ? [dOp] : []);
+              ops.forEach(function(o){
+                var cx = (o.x0 + o.x1)/2, cy = wallBaseY(f2) + (o.y0 + o.y1)/2;
+                [-1, 1].forEach(function(sd){
+                  var sh = box(1.35, o.y1 - o.y0 + 0.2, 0.12, shM, hx + cx + sd*(1.6 + 0.85), cy, hz - HD/2 - 0.36);
+                  sh.castShadow = false; houseGroup.add(sh);
+                  for (var l = 0; l < 7; l++){
+                    var sl = box(1.2, 0.05, 0.08, shM, hx + cx + sd*(1.6 + 0.85), cy - (o.y1 - o.y0)/2 + 0.5 + l*0.55, hz - HD/2 - 0.44);
+                    sl.castShadow = false; houseGroup.add(sl);
+                  }
+                });
+              });
+            }
+          }
+        })();
         if (state.chimney){
           var chimH = totalH() + roofH*0.55;
-          var chim = box(2.1, chimH, 2.1, new THREE.MeshStandardMaterial({ map:brickTex, roughness:0.9 }), hx + HW*0.24, chimH/2, hz);
+          var chim = box(2.1, chimH, 2.1, new THREE.MeshStandardMaterial({ map:state.style === 'cabin' ? stoneTex : brickTex, bumpMap:state.style === 'cabin' ? stoneBump : brickBump, bumpScale:2.4, roughness:0.9 }), hx + HW*0.24, chimH/2, hz);
           houseGroup.add(chim);
           var cap = box(2.5, 0.3, 2.5, std(0x8a8a86, 0.9), hx + HW*0.24, chimH + 0.15, hz);
           houseGroup.add(cap);
@@ -967,8 +1138,7 @@
           if (state.roof === 'flat'){
             gar.add(box(gw + 1.6, 0.5, gd + 1.6, roofM, gx, gTopY + 0.25, hz));
           } else {
-            var gHip = new THREE.Mesh(new THREE.ConeGeometry(1, 5.5, 4, 1), roofM);
-            gHip.rotation.y = Math.PI/4;
+            var gHip = new THREE.Mesh(new THREE.ConeGeometry(1, 5.5, 4, 1).rotateY(Math.PI/4), roofM);
             gHip.scale.set((gw/2 + 1.2)/0.7071, 1, (gd/2 + 1.2)/0.7071);
             gHip.position.set(gx, gTopY + 2.75, hz);
             gHip.castShadow = true;
@@ -1184,7 +1354,7 @@
           g.add(cyl(0.5, 0.38, 0.9, std(0x74604c, 0.85), 0, 0.45, 0));
           g.add(cyl(0.06, 0.09, 1.25, std(0x4a3826, 0.9), 0, 1.45, 0));
           [[0,2.65,0,0.95],[0.5,2.2,0.18,0.68],[-0.46,2.3,-0.2,0.62],[0.08,2.25,-0.5,0.55]].forEach(function(s, i){
-            var m = new THREE.Mesh(new THREE.IcosahedronGeometry(s[3], 1), i%2 ? MAT.leaf2 : MAT.leaf);
+            var m = new THREE.Mesh(leafGeo(s[3]), i%2 ? MAT.leaf2 : MAT.leaf);
             m.position.set(s[0], s[1], s[2]); m.castShadow = true; g.add(m);
           });
           return finish(g, 'plantin', 'Floor plant', 1.4, 1.4, 3.2, 90, 'in');
@@ -1231,7 +1401,7 @@
         var limb = cyl(0.28, 0.42, 3.6, MAT.trunk, 1.3, 7.4, 0.3, 10); limb.rotation.z = -0.65; g.add(limb);
         var limb2 = cyl(0.24, 0.38, 3.2, MAT.trunk, -1.2, 7.6, -0.4, 10); limb2.rotation.z = 0.6; limb2.rotation.x = 0.3; g.add(limb2);
         [[0,11.5,0,4.6],[3.2,9.8,1,3.2],[-3.1,10.2,-0.8,3.4],[1.2,10.6,-2.6,2.9],[-1.6,9.6,2.4,2.7],[0.4,13,0.8,3.1]].forEach(function(s, i){
-          var m = new THREE.Mesh(new THREE.IcosahedronGeometry(s[3], 1), i%2 ? MAT.leaf2 : MAT.leaf);
+          var m = new THREE.Mesh(leafGeo(s[3]), i%2 ? MAT.leaf2 : MAT.leaf);
           m.position.set(s[0], s[1], s[2]); m.castShadow = true; m.receiveShadow = true; g.add(m);
         });
         return finish(g, 'oak', 'Live oak', 9, 9, 15, 850, 'out');
@@ -1253,7 +1423,7 @@
         });
         var bloom = std(0xc96f9a, 0.95), bloom2 = std(0xd98cae, 0.95), leafM = MAT.leaf2;
         [[0,6,0,1.9],[1.3,5.3,0.5,1.4],[-1.3,5.4,-0.4,1.45],[0.4,5.2,-1.2,1.25],[-0.5,5.6,1.1,1.3]].forEach(function(s, i){
-          var m = new THREE.Mesh(new THREE.IcosahedronGeometry(s[3], 1), i%3 === 2 ? leafM : (i%2 ? bloom2 : bloom));
+          var m = new THREE.Mesh(leafGeo(s[3]), i%3 === 2 ? leafM : (i%2 ? bloom2 : bloom));
           m.position.set(s[0], s[1], s[2]); m.castShadow = true; g.add(m);
         });
         return finish(g, 'crape', 'Crape myrtle', 4.5, 4.5, 7.5, 240, 'out');
@@ -1261,7 +1431,7 @@
       BUILDERS.shrub = function(){
         var g = new THREE.Group();
         [[0,0.85,0,1.15],[0.8,0.7,0.3,0.85],[-0.75,0.75,-0.25,0.9]].forEach(function(s, i){
-          var m = new THREE.Mesh(new THREE.IcosahedronGeometry(s[3], 1), i%2 ? MAT.leaf2 : MAT.leafDark);
+          var m = new THREE.Mesh(leafGeo(s[3]), i%2 ? MAT.leaf2 : MAT.leafDark);
           m.position.set(s[0], s[1], s[2]); m.scale.y = 0.78; m.castShadow = true; g.add(m);
         });
         return finish(g, 'shrub', 'Shrub', 2.6, 2.6, 1.8, 65, 'out');
@@ -1728,13 +1898,22 @@
           lot().acres + ' · front faces the street (south edge of the lot) · backyard behind the house.';
       }
 
+
+      /* per-style trim, door and detail choices (v2.2) */
+      var STYLE_LOOK = {
+        farmhouse: { trim:'#f7f6f3', door:'#1f2023', shutters:'#1f2023', corner:true },
+        ranch:     { trim:'#efe9df', door:'#5b3a26', shutters:null, corner:false },
+        brick:     { trim:'#f4f2ee', door:'#7a2a22', shutters:'#2f3a33', corner:false },
+        modern:    { trim:'#202124', door:'#b88a55', shutters:null, corner:false },
+        cabin:     { trim:'#6b4c33', door:'#5a3d26', shutters:null, corner:false }
+      };
       /* ============ House style presets ============ */
       var STYLES = {
-        farmhouse: { floors:2, HW:36, HD:32, roof:'gable', siding:'siding', sidingColor:'#e9e2d2', roofColor:'#4b4b50', garage:2, porch:true,  chimney:false, finish:'wood' },
-        ranch:     { floors:1, HW:44, HD:30, roof:'hip',   siding:'brick',  sidingColor:'#e9e2d2', roofColor:'#5a4632', garage:2, porch:true,  chimney:true,  finish:'wood' },
-        brick:     { floors:2, HW:38, HD:34, roof:'gable', siding:'brick',  sidingColor:'#e9e2d2', roofColor:'#3f3f45', garage:2, porch:false, chimney:true,  finish:'carpet' },
-        modern:    { floors:2, HW:34, HD:30, roof:'flat',  siding:'siding', sidingColor:'#c8cdd1', roofColor:'#2e2e33', garage:2, porch:false, chimney:false, finish:'tile' },
-        cabin:     { floors:1, HW:30, HD:28, roof:'gable', siding:'stone',  sidingColor:'#e9e2d2', roofColor:'#4a3826', garage:0, porch:true,  chimney:true,  finish:'wood' }
+        farmhouse: { floors:2, HW:36, HD:34, roof:'gable', siding:'siding', sidingColor:'#f3f1ec', roofColor:'#2c2e33', garage:2, porch:true,  chimney:false, finish:'wood' },
+        ranch:     { floors:1, HW:40, HD:32, roof:'hip',   siding:'brick',  sidingColor:'#e9e2d2', roofColor:'#5e5246', garage:2, porch:true,  chimney:true,  finish:'wood' },
+        brick:     { floors:2, HW:38, HD:36, roof:'gable', siding:'brick',  sidingColor:'#e9e2d2', roofColor:'#3a3b40', garage:2, porch:true,  chimney:true,  finish:'carpet' },
+        modern:    { floors:2, HW:36, HD:32, roof:'flat',  siding:'siding', sidingColor:'#ecebe7', roofColor:'#2a2b2f', garage:2, porch:false, chimney:false, finish:'tile' },
+        cabin:     { floors:1, HW:34, HD:28, roof:'gable', siding:'stone',  sidingColor:'#e9e2d2', roofColor:'#3d3a36', garage:0, porch:true,  chimney:true,  finish:'wood' }
       };
       function syncHousePanel(){
         document.getElementById('hwSlider').value = state.HW;
@@ -1773,6 +1952,7 @@
           var s = STYLES[ch.getAttribute('data-style')];
           if (!s) return;
           for (var k in s) state[k] = s[k];
+          state.style = ch.getAttribute('data-style');
           syncHousePanel();
           rebuildAll(false);
         });
@@ -2165,11 +2345,59 @@
       }
       tickClock(); setInterval(tickClock, 10000);
 
+
+      /* ============ Sky dome + haze (v2.2) ============ */
+      var skyU = { top:{ value:new THREE.Color(0x4f86c6) }, horizon:{ value:new THREE.Color(0xcfe1ee) }, ground:{ value:new THREE.Color(0x8d9a86) }, sunDir:{ value:new THREE.Vector3(0,1,0) }, sunCol:{ value:new THREE.Color(0xfff1d6) } };
+      var skyDome = new THREE.Mesh(new THREE.SphereGeometry(1800, 48, 24), new THREE.ShaderMaterial({
+        uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
+        vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+        fragmentShader: 'uniform vec3 top; uniform vec3 horizon; uniform vec3 ground; uniform vec3 sunDir; uniform vec3 sunCol; varying vec3 vDir;'
+          + 'void main(){ float h = vDir.y; vec3 c = h > 0.0 ? mix(horizon, top, pow(clamp(h,0.0,1.0), 0.55)) : mix(horizon, ground, clamp(-h*4.0,0.0,1.0));'
+          + ' float d = max(dot(normalize(vDir), normalize(sunDir)), 0.0); c += sunCol * (pow(d, 900.0) * 6.0 + pow(d, 12.0) * 0.35);'
+          + ' gl_FragColor = vec4(c, 1.0); }'
+      }));
+      skyDome.renderOrder = -10; skyDome.frustumCulled = false;
+      scene.add(skyDome);
+      scene.fog = new THREE.Fog(0xcfe1ee, 260, 1500);
+      var _baseUpdateSun = updateSun;
+      updateSun = function(){
+        _baseUpdateSun();
+        var bg = scene.background;
+        var dir = sun.position.clone().sub(sun.target.position).normalize();
+        skyU.sunDir.value.copy(dir);
+        skyU.top.value.copy(bg).multiplyScalar(0.62).lerp(new THREE.Color(0x2f6bb5), 0.35 * dayFactor);
+        skyU.horizon.value.copy(bg).lerp(new THREE.Color(0xffffff), 0.35 * dayFactor);
+        skyU.ground.value.copy(bg).multiplyScalar(0.55);
+        skyU.sunCol.value.copy(sun.color).multiplyScalar(Math.max(0.05, dayFactor));
+        scene.fog.color.copy(skyU.horizon.value);
+        skyDome.position.copy(camera.position);
+        if ('environmentIntensity' in scene) scene.environmentIntensity = 0.18 + 0.42 * dayFactor;
+      };
+
+
+      /* ============ Post-processing (v2.2): soft bloom + film grade; skipped on low-power devices ============ */
+      var composer = null;
+      if (!LOWGPU && THREE.EffectComposer && THREE.RenderPass && THREE.OutputPass){
+        try {
+          composer = new THREE.EffectComposer(renderer);
+          composer.addPass(new THREE.RenderPass(scene, camera));
+          if (THREE.UnrealBloomPass) composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(512, 512), 0.1, 0.4, 3.2));
+          composer.addPass(new THREE.OutputPass());
+          composer.addPass(new THREE.ShaderPass({
+            uniforms: { tDiffuse:{ value:null } },
+            vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+            fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv);'
+              + ' float l = dot(c.rgb, vec3(0.299,0.587,0.114)); c.rgb = mix(vec3(l), c.rgb, 1.08);'
+              + ' c.rgb = (c.rgb - 0.5) * 1.05 + 0.5; vec2 d = vUv - 0.5; c.rgb *= 1.0 - dot(d,d) * 0.55; gl_FragColor = c; }'
+          }));
+        } catch (err) { composer = null; }
+      }
       /* ============ Resize & loop ============ */
       function resize(){
         var w = container.clientWidth, h = container.clientHeight;
         if (!w || !h) return;
         renderer.setSize(w, h);
+        if (composer) composer.setSize(w, h);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
       }
@@ -2179,8 +2407,9 @@
         requestAnimationFrame(animate);
         try {
           controls.update();
+          skyDome.position.copy(camera.position);
           updateCutaway();
-          renderer.render(scene, camera);
+          if (composer) composer.render(); else renderer.render(scene, camera);
         } catch (err) { showErr(err.message); }
       }
 

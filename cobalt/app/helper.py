@@ -60,7 +60,7 @@ def apps():
     if out is None: return None
     pkgs = sorted({m.group(1) for m in re.finditer(r'([A-Za-z][\w.]+)/[\w.$]+', out)})
     with LOCK:
-        cache = labels(); res = [{'pkg': p, 'name': label_for(p, cache), 'parkedOnly': bool(VIDEO_GAMES.search(p))} for p in pkgs]
+        cache = labels(); res = [{'pkg': p, 'name': label_for(p, cache)} for p in pkgs]
         json.dump(cache, open(CACHE, 'w'))
     return sorted(res, key=lambda a: a['name'].lower())
 

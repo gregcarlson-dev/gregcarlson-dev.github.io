@@ -55,6 +55,10 @@
     } catch(e){}
     goMap();
   }
+  function findMe(){
+    var f = document.getElementById('btn-findme');
+    if (f && navigator.geolocation){ f.click(); goMap(); } else if (orig['near me']) orig['near me'].click();
+  }
   function surprise(){
     var pool = PLACES.filter(function(p){ return /^(gems|water|parks|stops|history|beach|fun)$/.test(p.cat); });
     if (!pool.length) return;
@@ -69,12 +73,8 @@
     ['\uD83C\uDFF7\uFE0F Estate sales', 'estate sales'],
     ['\uD83D\uDC95 Date night', ['fun', 'gems', 'history']],
     ['\uD83D\uDC8E Hidden gems', ['gems', 'stretch']],
-    ['\uD83D\uDE97 Road trips', ['stops', 'stretch']],
-    ['\uD83C\uDFDE\uFE0F Swimming & lakes', ['water', 'beach']],
-    ['\uD83D\uDDFA\uFE0F Just outside Texas', ['out']],
-    ['\uD83C\uDF54 Food', 'food'],
-    ['\uD83C\uDFDB\uFE0F History', 'history'],
-    ['\uD83E\uDDED Regions', 'regions']
+    ['\uD83D\uDE97 Road trips', ['stops', 'stretch', 'out']],
+    ['\uD83C\uDF54 Food', 'food']
   ];
   CHIPS.forEach(function(c){
     var act = c[1];
@@ -82,6 +82,7 @@
     var b = document.createElement('button'); b.type = 'button'; b.textContent = c[0]; if (c[2]) b.className = c[2];
     b.addEventListener('click', function(){
       if (typeof act === 'function') act();
+      else if (act === 'near me') findMe();
       else if (typeof act === 'string') orig[act].click();
       else showCats(act);
     });
@@ -94,7 +95,7 @@
   try {
     var saved = localStorage.getItem('txe-mylocation');
     if (!saved && navigator.permissions && orig['near me']) navigator.permissions.query({ name:'geolocation' }).then(function(st){
-      if (st.state === 'granted') orig['near me'].click();
+      if (st.state === 'granted') { var f = document.getElementById('btn-findme'); if (f) f.click(); }
     }).catch(function(){});
   } catch(e){}
 

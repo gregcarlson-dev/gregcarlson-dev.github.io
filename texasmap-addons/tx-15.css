@@ -1,0 +1,14 @@
+.tx15{margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--panel2,rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.08);font-size:13.5px;line-height:1.4}
+.tx15-head{font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold,#ffc531);margin-bottom:6px}
+.tx15-row{display:flex;gap:10px;align-items:center;margin:4px 0}
+.tx15-big{font-size:24px;font-weight:800;min-width:62px}
+.tx15-ic{font-size:20px}
+.tx15-wait{color:var(--muted,#9aa)}
+.tx15-alert{margin:6px 0;padding:7px 9px;border-radius:9px;background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.45)}
+.tx15-alert b{display:block;color:#f87171}
+.tx15-sub{margin-top:8px;font-weight:700}
+.tx15-nat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.tx15-nat a{display:block;text-decoration:none;color:inherit;font-size:11.5px}
+.tx15-nat img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;background:#222}
+.tx15-nat span{display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx15-credit{margin-top:6px;font-size:11px;color:var(--muted,#9aa)}

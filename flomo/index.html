@@ -366,7 +366,6 @@
             <button type="button" data-layer="street" class="layer-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-teal-700 text-white transition">Street</button>
             <button type="button" data-layer="satellite" class="layer-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">Satellite</button>
             <button type="button" data-layer="topo" class="layer-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">Topo</button>
-            <button type="button" data-layer="xp" class="layer-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 transition" title="Windows XP theme — Bliss blue &amp; green, retro styling">🪟 <span class="hidden sm:inline">Windows XP</span><span class="sm:hidden">XP</span></button>
           </div>
 
           <!-- Tile Fallback Notice (hidden unless error). In-flow between the
@@ -460,7 +459,7 @@
         </li>
         <li class="flex items-start gap-2.5">
           <span class="w-6 h-6 rounded-full bg-rose-100 text-rose-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">4</span>
-          <span><strong>Go thrifting &amp; sale-hunting</strong> with the <strong>Thrifting &amp; Sales</strong> toggle — year-round thrift, resale and consignment shops <em>plus</em> this weekend's actual garage &amp; estate sales, pinned on the map with gold-ringed 🏷️ markers and exact dates &amp; hours (this weekend: <strong>Sat–Sun Dec 26–27</strong>). Sale pins refresh weekly; full listings live at <a href="https://www.estatesales.net/TX/Flower-Mound/75028" target="_blank" rel="noopener noreferrer" class="font-semibold text-teal-700 underline">EstateSales.net — Flower Mound</a>.</span>
+          <span><strong>Go thrifting &amp; sale-hunting</strong> with the <strong>Thrifting &amp; Sales</strong> toggle — year-round thrift, resale and consignment shops <em>plus</em> links to this week's garage &amp; estate sale listings at <a href="https://www.estatesales.net/TX/Flower-Mound/75028" target="_blank" rel="noopener noreferrer" class="font-semibold text-teal-700 underline">EstateSales.net — Flower Mound</a>.</span>
         </li>
       </ol>
       <button id="help-got-it" type="button" class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm transition">
@@ -1104,96 +1103,7 @@
         highlights: ['Clothing & books', 'Housewares', 'Near UNT & TWU'],
         deal: null
       },
-      // ---- This weekend's garage & estate sale pins — Sat–Sun Dec 26–27, 2026 ----
-      // Sourced from EstateSales.net (checked Thu Dec 24, 2026). These pins are
-      // date-stamped and refreshed weekly — tap a pin for exact hours. A quiet
-      // Christmas weekend: no sales listed in Flower Mound, Lewisville,
-      // Highland Village, Grapevine or Denton this weekend.
-      {
-        id: 'sale-plano-collectors',
-        name: '🏷️ Estate Sale — Collectors Dream Sale, Plano',
-        category: 'thrift',
-        isWeekendSale: true,
-        saleType: 'Estate Sale',
-        saleDates: 'Sat–Sun Dec 26–27',
-        area: 'Plano',
-        lat: 33.01809,
-        lng: -96.75973,
-        address: '3425 Bonniebrook Dr, Plano, TX 75075',
-        hours: 'Sat Dec 26 · 9 AM – 4 PM · Sun Dec 27 · 9 AM – 4 PM',
-        rating: 'Estate Sale · This Weekend',
-        summary: 'Collectors Dream Sale in Plano by DFW Estate Liquidators — vintage & antique collectibles, quilts, Blenko glass, Disney pieces, a baby grand piano and Waterford crystal. A post-Christmas treasure hunt worth the drive.',
-        highlights: ['Vintage & antique collectibles', 'Blenko & Waterford', 'Baby grand piano', 'By DFW Estate Liquidators'],
-        deal: 'Sat–Sun Dec 26–27, 9 AM – 4 PM. Vintage & antique collectibles, quilts, Blenko, Disney, baby grand piano, Waterford. By DFW Estate Liquidators. Source: EstateSales.net.'
-      },
-      {
-        id: 'sale-plano-warehouse',
-        name: '🏷️ Holiday Warehouse Estate Sale Blowout, Plano',
-        category: 'thrift',
-        isWeekendSale: true,
-        saleType: 'Estate Sale',
-        saleDates: 'Sat Dec 26 only',
-        area: 'Plano',
-        lat: 33.01888,
-        lng: -96.73528,
-        address: '1301 Custer Road #706, Plano, TX 75075',
-        hours: 'Sat Dec 26 · 9 AM – 5 PM',
-        rating: 'Estate Sale · This Weekend',
-        summary: 'Holiday warehouse estate sale blowout by Crush Estate Sales, in the unit directly behind Tee Time Bar on Custer Rd in Plano. Saturday is the weekend day — the sale is closed Fri Dec 25.',
-        highlights: ['Warehouse blowout', 'Sat only', 'Behind Tee Time Bar', 'By Crush Estate Sales'],
-        deal: 'Sat Dec 26: 9 AM – 5 PM (closed Fri Dec 25). Warehouse estate sale by Crush Estate Sales. Source: EstateSales.net.'
-      },
-      {
-        id: 'sale-colleyville-luxury',
-        name: '🏷️ Luxury Estate Sale, Colleyville',
-        category: 'thrift',
-        isWeekendSale: true,
-        saleType: 'Estate Sale',
-        saleDates: 'Sat–Sun Dec 26–27',
-        area: 'Colleyville',
-        lat: 32.88461,
-        lng: -97.15698,
-        address: 'Colleyville, TX 76034',
-        hours: 'Sat Dec 26 · 10 AM – 3 PM · Sun Dec 27 · 11 AM – 2 PM',
-        rating: 'Estate Sale · This Weekend',
-        summary: 'Luxury estate sale in Colleyville by Dusty Gold Estate Sales. The street address posts on EstateSales.net after 9 AM Fri Dec 25, so this pin sits at Colleyville city center until then — check the listing before you go.',
-        highlights: ['Luxury estate', 'Address posts Fri Dec 25', 'By Dusty Gold Estate Sales'],
-        deal: 'Sat–Sun Dec 26–27. Street address posts on EstateSales.net after 9 AM Fri Dec 25 — pin is at Colleyville city center until then. By Dusty Gold Estate Sales. Source: EstateSales.net.'
-      },
-      {
-        id: 'sale-dallas-design-district',
-        name: '🏷️ Design District Blowout Sale, Dallas',
-        category: 'thrift',
-        isWeekendSale: true,
-        saleType: 'Warehouse Sale',
-        saleDates: 'Sat–Sun Dec 26–27',
-        area: 'Dallas',
-        lat: 32.79345,
-        lng: -96.8223,
-        address: 'Dallas, TX 75206 (Design District)',
-        hours: 'Sat Dec 26 · 9 AM – 1 PM · Sun Dec 27 · 9 AM – 1 PM',
-        rating: 'Warehouse Sale · This Weekend',
-        summary: 'Design District warehouse blowout in Dallas — furniture, chandeliers and artwork, with short morning hours both days. The street address posts on EstateSales.net after 9 AM Fri Dec 25, so this pin sits in the Design District until then.',
-        highlights: ['Furniture & chandeliers', 'Artwork', '9 AM – 1 PM both days', 'Address posts Fri Dec 25'],
-        deal: 'Sat–Sun Dec 26–27, 9 AM – 1 PM. Warehouse blowout — furniture, chandeliers, artwork. Street address posts on EstateSales.net after 9 AM Fri Dec 25 — pin is in the Design District until then. Source: EstateSales.net.'
-      },
-      {
-        id: 'sale-bedford-85off',
-        name: '🏷️ Estate Sale — 85% OFF, Bedford',
-        category: 'thrift',
-        isWeekendSale: true,
-        saleType: 'Estate Sale',
-        saleDates: 'Sat Dec 26 only',
-        area: 'Bedford',
-        lat: 32.84153,
-        lng: -97.14186,
-        address: 'Bedford, TX 76021',
-        hours: 'Sat Dec 26 · 9 AM – 2 PM · 85% OFF day',
-        rating: 'Estate Sale · This Weekend',
-        summary: 'Post-Christmas estate sale in Bedford by L & L Estate Liquidation DFW — 85% OFF on Saturday only. The street address posts on EstateSales.net after 9 AM Fri Dec 25, so this pin sits at Bedford city center until then.',
-        highlights: ['85% OFF Saturday', 'Post-Christmas bargains', 'Address posts Fri Dec 25', 'By L & L Estate Liquidation DFW'],
-        deal: 'Sat Dec 26 only, 9 AM – 2 PM: 85% OFF post-Christmas bargains. Street address posts on EstateSales.net after 9 AM Fri Dec 25 — pin is at Bedford city center until then. By L & L Estate Liquidation DFW. Source: EstateSales.net.'
-      }
+
     ];
 
     // Happy Hours tab is derived from the hh:true spots above, so the tab and
@@ -1447,13 +1357,11 @@
         return;
       }
 
-      // Weekend garage & estate sales DO get pins — gold-ringed 🏷️ pins below,
-      // date-stamped for this weekend and refreshed weekly. Year-round shops follow.
       const thriftVisible = !showSavedOnly && visibleCategories.has('thrift');
       const weekendCount = SPOTS.filter(s => s.isWeekendSale).length;
       const thriftBanner = thriftVisible ? `
         <div class="p-3 rounded-xl border border-amber-300 bg-amber-50 text-xs text-amber-950 leading-relaxed">
-          <strong>🏷️ This weekend's garage &amp; estate sales — Sat–Sun Dec 26–27:</strong> ${weekendCount} sales are pinned on the map with gold-ringed 🏷️ markers — tap any pin for its address and exact hours. It's a quiet Christmas weekend: no sales are listed in Flower Mound, Lewisville, Highland Village, Grapevine or Denton this weekend, so this week's pins are a short drive away in Plano, Colleyville, Dallas and Bedford. Sales change every week and this set is refreshed each Thursday. Full listings:
+          <strong>🏷️ Garage &amp; estate sales:</strong> sales change every week, so check the current listings before you head out:
           <a href="https://www.estatesales.net/TX/Flower-Mound/75028" target="_blank" rel="noopener noreferrer" class="font-bold underline">EstateSales.net — Flower Mound</a>
           · <a href="https://www.yardsaletreasuremap.com/US/Texas/Flower-Mound.html" target="_blank" rel="noopener noreferrer" class="font-bold underline">Yard Sale Treasure Map</a>. Year-round thrift &amp; resale shops are in this list too.
         </div>

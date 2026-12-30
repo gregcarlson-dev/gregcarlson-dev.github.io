@@ -1,0 +1,98 @@
+<!doctype html><html><head><meta charset="utf-8"><style>*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1024px;height:600px;overflow:hidden}
+body{font-family:Inter,"SF Pro Display",system-ui,sans-serif;color:#eef3f8;background:radial-gradient(1200px 600px at 20% -10%,#1a2a44 0%,rgba(10,14,22,0) 60%),radial-gradient(900px 500px at 110% 120%,#2a1530 0%,rgba(10,14,22,0) 55%),#070a10;-webkit-font-smoothing:antialiased}
+.glass{background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 18px 40px rgba(0,0,0,.45);border-radius:24px;backdrop-filter:blur(18px)}
+.status{height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:19px;font-weight:650;color:#c7d2df}
+.status .g{display:flex;gap:20px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:99px;background:rgba(61,220,151,.12);color:#5fe3a8;font-size:16px;font-weight:700}
+.pill i{width:9px;height:9px;border-radius:50%;background:#3ddc97;box-shadow:0 0 10px #3ddc97}
+.dock{position:absolute;left:0;right:0;bottom:0;height:84px;display:grid;grid-template-columns:repeat(6,1fr);padding:8px 14px 10px;gap:8px;background:linear-gradient(180deg,rgba(7,10,16,0),rgba(7,10,16,.92) 35%)}
+.dock a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:18px;font-size:15.5px;font-weight:700;color:#8b9bb0;text-decoration:none}
+.dock a svg{width:27px;height:27px}
+.dock a.on{color:#fff;background:linear-gradient(180deg,rgba(255,106,43,.28),rgba(255,106,43,.12));box-shadow:inset 0 0 0 1px rgba(255,140,90,.45)}
+.dock a.on svg{color:#ff7d45;filter:drop-shadow(0 0 8px rgba(255,110,50,.6))}
+.tag{position:absolute;left:50%;top:15px;transform:translateX(-50%);font-size:11.5px;color:#56657a;letter-spacing:.02em}
+</style></head><body><div class="status"><div class="g"><span>7:42 PM</span><span>58°F</span></div><div class="g"><span class="pill"><i></i>OBD live</span><span>S24+ · 87%</span></div></div><style>
+main{position:absolute;top:46px;left:14px;right:14px;bottom:88px;display:grid;grid-template-columns:604px 1fr;gap:14px}
+.cluster{position:relative;display:grid;grid-template-rows:1fr 104px;gap:12px}
+.dial{display:flex;align-items:center;justify-content:space-between;padding:4px 26px 4px 10px}
+.spd{text-align:right}.spd b{display:block;font-size:150px;line-height:.86;font-weight:800;letter-spacing:-6px;background:linear-gradient(180deg,#fff,#b9c6d6);-webkit-background-clip:text;color:transparent}
+.spd span{display:block;margin-top:10px;font-size:22px;font-weight:800;letter-spacing:.32em;color:#7e90a8}
+.spd em{display:inline-block;margin-top:14px;font-style:normal;font-size:17px;font-weight:700;color:#5fe3a8;background:rgba(61,220,151,.1);border-radius:99px;padding:5px 12px}
+.minis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.mini{padding:13px 18px;display:flex;flex-direction:column;justify-content:center}
+.mini span{font-size:14px;font-weight:800;letter-spacing:.14em;color:#7e90a8}
+.mini b{font-size:38px;font-weight:800;letter-spacing:-1px;margin-top:3px}.mini b small{font-size:18px;color:#7e90a8;margin-left:4px;font-weight:700}
+.bar{height:6px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px}
+.side{display:grid;grid-template-rows:198px 1fr 88px;gap:12px}
+.car{position:relative;overflow:hidden;padding:16px 18px}
+.car h3{font-size:21px;font-weight:800}.car p{font-size:15px;color:#8b9bb0;margin-top:3px}
+.car .ph{position:absolute;right:14px;top:14px;font-size:11.5px;font-weight:800;letter-spacing:.06em;color:#f5c451;border:1px solid rgba(245,196,81,.4);border-radius:99px;padding:3px 9px}
+.car svg{position:absolute;left:10px;right:10px;bottom:4px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.act{display:flex;align-items:center;gap:12px;padding:0 18px;font-size:21px;font-weight:800}
+.act svg{width:30px;height:30px;flex:none}
+.act.hot{background:linear-gradient(135deg,#ff6a2b,#ff3d6e);border:0;box-shadow:0 14px 30px rgba(255,80,60,.35)}
+.np{display:flex;align-items:center;gap:14px;padding:0 16px}
+.art{width:58px;height:58px;border-radius:14px;background:linear-gradient(135deg,#ff9a3c,#ff3d6e 60%,#6a3dff);flex:none}
+.np div{flex:1;min-width:0}.np b{display:block;font-size:19px}.np span{font-size:15px;color:#8b9bb0}
+.np .ctl{display:flex;gap:10px}.np .ctl i{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08)}
+</style>
+<main>
+ <section class="cluster">
+  <div class="dial glass">
+   <svg width="330" height="330" viewBox="0 0 200 200">
+    <defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2fb7ff"/><stop offset=".6" stop-color="#5ad1ff"/><stop offset="1" stop-color="#a6f0ff"/></linearGradient>
+     <filter id="glow"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+     <radialGradient id="face" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#131c2b"/><stop offset="1" stop-color="#070b12"/></radialGradient></defs>
+    <circle cx="100" cy="100" r="92" fill="url(#face)" stroke="rgba(255,255,255,.08)"/>
+    <path id="trk" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="11" stroke-linecap="round"/>
+    <path id="red" fill="none" stroke="#ff3d55" stroke-width="11" stroke-linecap="round" opacity=".85"/>
+    <path id="arc" fill="none" stroke="url(#g)" stroke-width="11" stroke-linecap="round" filter="url(#glow)"/>
+    <g id="tk"></g>
+    <text x="100" y="167" text-anchor="middle" font-size="24" font-weight="800" fill="#fff" letter-spacing="-1">2,450</text>
+    <text x="100" y="181" text-anchor="middle" font-size="8.5" font-weight="800" fill="#7e90a8" letter-spacing="3">RPM</text>
+    <text x="100" y="108" text-anchor="middle" font-size="15" font-weight="800" fill="#5fe3a8">D · 4th</text>
+   </svg>
+   <div class="spd"><b>45</b><span>MPH</span><em>Cruising · 31.8 mpg</em></div>
+  </div>
+  <div class="minis">
+   <div class="mini glass"><span>COOLANT</span><b>196<small>°F</small></b><div class="bar"><i style="width:58%;background:linear-gradient(90deg,#3ddc97,#a6f06b)"></i></div></div>
+   <div class="mini glass"><span>BATTERY</span><b>14.1<small>V</small></b><div class="bar"><i style="width:72%;background:linear-gradient(90deg,#2fb7ff,#a6f0ff)"></i></div></div>
+   <div class="mini glass"><span>ENGINE LOAD</span><b>31<small>%</small></b><div class="bar"><i style="width:31%;background:linear-gradient(90deg,#ffb23c,#ff6a2b)"></i></div></div>
+  </div>
+ </section>
+ <section class="side">
+  <div class="car glass"><h3>Your Cobalt</h3><p>2010 · base · black · steel wheels</p><span class="ph">PLACEHOLDER SHAPE</span>
+   <svg viewBox="0 0 400 120" height="118"><defs><linearGradient id="pt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3140"/><stop offset=".45" stop-color="#0d0f14"/><stop offset="1" stop-color="#050608"/></linearGradient></defs>
+    <ellipse cx="200" cy="108" rx="168" ry="7" fill="#000" opacity=".7"/>
+    <path d="M34 92 L38 74 Q44 64 74 60 L124 56 Q154 30 202 28 L250 28 Q290 30 318 56 L352 62 Q370 68 370 82 L368 92 Z" fill="url(#pt)" stroke="rgba(255,255,255,.16)"/>
+    <path d="M136 56 Q160 36 200 34 L200 56 Z M208 34 L248 34 Q278 38 302 56 L208 56 Z" fill="#8fb8d6" opacity=".28"/>
+    <path d="M44 74 L120 70" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>
+    <g><circle cx="102" cy="92" r="19" fill="#0a0a0a"/><circle cx="102" cy="92" r="12" fill="#a7b0ba"/><circle cx="102" cy="92" r="3.5" fill="#59616b"/></g>
+    <g><circle cx="302" cy="92" r="19" fill="#0a0a0a"/><circle cx="302" cy="92" r="12" fill="#a7b0ba"/><circle cx="302" cy="92" r="3.5" fill="#59616b"/></g></svg></div>
+  <div class="acts">
+   <div class="act glass hot"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 2 4.5 13.6h6.3L9.9 22l8.6-11.6h-6.2z"/></svg>Tuner Mode</div>
+   <div class="act glass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a4 4 0 0 1 4 4v4a4 4 0 0 1-8 0V7a4 4 0 0 1 4-4zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Voice search</div>
+   <div class="act glass"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4.5 20.5 12 16.8l7.5 3.7z"/></svg>Navigate</div>
+   <div class="act glass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Scan codes</div>
+  </div>
+  <div class="np glass"><span class="art"></span><div><b>Now playing</b><span>Bluetooth audio · sample</span></div><div class="ctl"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M6 5h3v14H6zm9 0h3v14h-3z"/></svg></i><i><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M5 5v14l9-7zm10 0h3v14h-3z"/></svg></i></div></div>
+ </section>
+</main>
+<script>
+const R=82,C=100,A0=225,SW=270,MX=7;const P=(v,r)=>{const a=(A0-v/MX*SW)*Math.PI/180;return[C+r*Math.cos(a),C-r*Math.sin(a)]};
+const arc=(a,b)=>{const[x0,y0]=P(a,R),[x1,y1]=P(b,R);return`M ${x0} ${y0} A ${R} ${R} 0 ${(b-a)/MX*SW>180?1:0} 1 ${x1} ${y1}`};
+trk.setAttribute('d',arc(0,7));red.setAttribute('d',arc(6.2,7));document.getElementById('arc').setAttribute('d',arc(0,2.45));
+let s='';for(let i=0;i<=70;i++){const v=i/10,maj=i%10==0,[x0,y0]=P(v,R-12),[x1,y1]=P(v,R-(maj?22:16));s+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${v>=6.2?'#ff3d55':'rgba(255,255,255,'+(maj?.7:.22)+')'}" stroke-width="${maj?2:1}"/>`;if(maj){const[x,y]=P(v,R-33);s+=`<text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="800" fill="#c7d2df">${v}</text>`}}
+tk.innerHTML=s;
+</script>
+<nav class="dock">
+ <a href="#" data-t="home" class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2.5 11H5v9h5.2v-5.6h3.6V20H19v-9h2.5z"/></svg>Home</a>
+ <a href="#" data-t="nav"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4.5 20.5 12 16.8l7.5 3.7z"/></svg>Nav</a>
+ <a href="#" data-t="music"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 17.2V5.5l11-2v11.7a3 3 0 1 1-2-2.8V7.1L11 8.4v8.8a3 3 0 1 1-2-2.8z"/></svg>Music</a>
+ <a href="#" data-t="tuner"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.2 2 4.5 13.6h6.3L9.9 22l8.6-11.6h-6.2z"/></svg>Tuner</a>
+ <a href="apps.html" data-t="apps"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/></svg>Apps</a>
+ <a href="#" data-t="settings"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3h-4l-.3 2.6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1L11 21h4l.3-2.6a7 7 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7"/></svg>Settings</a>
+</nav>
+<div class="tag">Mockup · 1024×600 · sample data</div></body></html>

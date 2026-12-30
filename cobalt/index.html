@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Car Head Unit · Greg Carlson</title>
+<style>body{margin:0;background:#0a0c10;color:#eef2f7;font:16px/1.6 Inter,system-ui,sans-serif}main{max-width:980px;margin:auto;padding:48px 20px}h1{font-size:34px;margin:0}p{color:#98a3b6}img{width:100%;border-radius:16px;border:1px solid #232936;margin:12px 0}code{display:block;background:#12151c;border:1px solid #232936;border-radius:12px;padding:14px;color:#4cc2ff;overflow-x:auto;font-size:14px}a{color:#4cc2ff}li{color:#c9d2de}</style></head>
+<body><main><a href="../">← All projects</a><h1>Car head unit (in progress)</h1>
+<p>A 7-inch in-car dashboard driven by an Android phone: live engine data from a Bluetooth OBD-II adapter, big glanceable gauges, voice search, and an Apps tab that searches and opens any app on the phone. Video and game apps lock automatically while the car is moving. Designed for a 1024×600 head-unit screen.</p>
+<img src="home.jpg" alt="Head unit home screen"><img src="apps.jpg" alt="Head unit apps screen">
+<h2>Phone setup (Termux)</h2>
+<ol><li>Install <a href="https://f-droid.org/packages/com.termux/">Termux</a> and <a href="https://f-droid.org/packages/com.termux.api/">Termux:API</a> from F-Droid.</li><li>Open Termux and paste:</li></ol>
+<code>bash &lt;(curl -fsSL https://gregcarlson-dev.github.io/cobalt/setup.sh)</code>
+<p>The script installs everything, walks through one-time wireless-debugging pairing (needed to list and open apps), starts the dashboard, and checks itself. Status: first test build. Mockups use sample data; OBD wiring and the Tuner Mode engine sound come next.</p>
+</main></body></html>

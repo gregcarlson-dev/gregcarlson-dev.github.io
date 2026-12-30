@@ -89,6 +89,15 @@
   });
   row.classList.add('tx19');
 
+  /* If this browser already allowed location for the site, center on it automatically.
+     Otherwise never prompt on load (browsers penalise that); the person taps What's near me. */
+  try {
+    var saved = localStorage.getItem('txe-mylocation');
+    if (!saved && navigator.permissions && orig['near me']) navigator.permissions.query({ name:'geolocation' }).then(function(st){
+      if (st.state === 'granted') orig['near me'].click();
+    }).catch(function(){});
+  } catch(e){}
+
   /* 3. one-time tip */
   var KEY = 'txm-tip-seen';
   var seen = false; try { seen = !!localStorage.getItem(KEY); } catch(e){ seen = true; }

@@ -63,8 +63,8 @@
     if (typeof showOnMap === 'function') showOnMap(p.id);
   }
   var CHIPS = [
-    ['\uD83C\uDFB2 Surprise me', surprise, 'tx19-go'],
-    ['\uD83D\uDCCD Near me', 'near me'],
+    ['\uD83D\uDCCD What\u2019s near me', 'near me', 'tx19-go'],
+    ['\uD83C\uDFB2 Surprise me', surprise],
     ['\uD83D\uDCC5 This week', 'this week'],
     ['\uD83C\uDFF7\uFE0F Estate sales', 'estate sales'],
     ['\uD83D\uDC95 Date night', ['fun', 'gems', 'history']],
@@ -94,7 +94,7 @@
   var seen = false; try { seen = !!localStorage.getItem(KEY); } catch(e){ seen = true; }
   if (!seen) setTimeout(function(){
     var t = document.createElement('div'); t.className = 'tx19-tip'; t.setAttribute('role', 'dialog'); t.setAttribute('aria-label', 'Quick tips');
-    t.innerHTML = '<b>New here? Three quick tips</b><ol><li>Tap a chip up top, or <b>Surprise me</b>, to see what\u2019s out there.</li>'
+    t.innerHTML = '<b>New here? Three quick tips</b><ol><li>Tap <b>What\u2019s near me</b> to see what\u2019s around you, or pick any chip up top.</li>'
       + '<li>Tap any pin for photos, directions and today\u2019s weather. Tap \u2665 to save it.</li>'
       + '<li>Been somewhere? Stamp your <b>Texas Passport</b> in Saved.</li></ol><button type="button">Got it</button>';
     t.querySelector('button').addEventListener('click', function(){ try { localStorage.setItem(KEY, '1'); } catch(e){} t.remove(); });

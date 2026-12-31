@@ -78,8 +78,8 @@ export function body(s, size, d) {
   if (!v) return s.err ? `<p class="msg">${esc(s.err)}</p>` : `<p class="msg load">Loading ${esc(d.src)}</p>`;
   const len = String(v.big ?? '').length, n = size === 'l' ? 5 : size === 'w' ? 3 : size === 'd' ? 2 : 0;
   const head = `${v.big !== '' && v.big != null ? `<div class="big${len > 16 ? ' xl' : len > 7 ? ' lg' : ''} ${v.tone || ''}">${esc(v.big)}${v.unit ? `<small>${esc(v.unit)}</small>` : ''}</div>` : ''}${v.sub ? `<p class="sub${v.big === '' || v.big == null ? ' solo' : ''}">${esc(v.sub)}</p>` : ''}`;
-  if (v.radar) return radar(v.radar) + `<p class="cap">${esc(v.sub)}</p>`;
-  if (v.img) return `<img class="hero" src="${esc(v.img)}" alt="" loading="lazy"><p class="cap">${esc(v.sub)}</p>`;
+  if (v.radar) return radar(v.radar) + `<p class="cap">${esc(v.sub)}<small>${esc(v.credit)}</small></p>`;
+  if (v.img) return `<img class="hero" src="${esc(v.img)}" alt="" loading="lazy"><p class="cap">${esc(v.sub)}${v.credit ? `<small>${esc(v.credit)}</small>` : ''}</p>`;
   const extra = v.bars && size !== 's' ? bars(v.bars) : n && v.rows?.length ? `<div class="rows">${v.rows.slice(0, n).map(r => rowHtml({ t: r.t, s: size === 'l' ? r.s : '', v: r.v })).join('')}</div>` : '';
   return `<div class="hd">${head}</div>${extra}${size === 'l' && v.bars && v.rows?.length ? `<div class="rows">${v.rows.slice(0, 3).map(r => rowHtml({ t: r.t, v: r.v })).join('')}</div>` : ''}`;
 }

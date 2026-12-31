@@ -17,7 +17,7 @@ test('gear estimate', () => { const T = O.TRANS['4A']; T.g.forEach((g, i) => ass
 test('simulator drives through the real engine', async () => {
   const sim = new SimLink(); let n = 0; const o = new O.Obd(sim, { data: () => n++ }); await o.connect(); assert.equal(o.multi, true); assert.equal(o.can, true);
   for (let i = 0; i < 25 * 25; i++) sim.tick(.04);
-  o.poll(); await new Promise(r => setTimeout(r, 1500)); const s = { ...o.s }; const r = await o.scan(); await o.close();
+  o.poll(); await new Promise(r => setTimeout(r, 1500)); const s = { ...o.s }; let r; try { r = await o.scan(); } finally { await o.close(); }
   assert.ok(n > 15, 'updates ' + n); assert.ok(s.rpm > 700 && s.rpm < 6500, 'rpm ' + s.rpm); assert.ok(s.mph > 20 && s.mph < 60, 'mph ' + s.mph); assert.ok(s.maf > 2); assert.ok(s.coolant > 40);
   assert.deepEqual(r.stored, ['P0442']); assert.ok(r.ready.monitors.length > 4);
 });

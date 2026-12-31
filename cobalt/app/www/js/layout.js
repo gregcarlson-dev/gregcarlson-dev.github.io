@@ -2,7 +2,7 @@
 import { $, $$, esc, on, emit, store, settings, saveSettings, toast } from './core.js';
 import { drive, layout, KINDS, save, board, titleOf, openSheet, closeSheet, askName } from './widgets.js';
 import { paintDrive, setLayout } from './drive.js';
-const NAMES = { drive: 'Drive', map: 'Map', music: 'Music', widgets: 'Widgets', tuner: 'Tuner', car: 'Car', apps: 'Apps', settings: 'Settings' };
+const NAMES = { drive: 'Drive', map: 'Map', phone: 'Phone', music: 'Music', widgets: 'Widgets', tuner: 'Tuner', car: 'Car', apps: 'Apps', settings: 'Settings' };
 export let view = 'drive', side = null; let open = {}, last = 'map', ratio = store.get('ratio', 50);
 export const shown = v => view === v || side === v;
 export const setOpeners = o => { open = o; };
@@ -19,7 +19,7 @@ function show(arg) {
   const m = $('main'); m.classList.toggle('split', !!side); m.style.setProperty('--sp', ratio + '%');
   $$('.view').forEach(e => { const v = e.id.slice(2); e.hidden = !shown(v); e.classList.toggle('p1', !!side && v === view); e.classList.toggle('p2', !!side && v === side); });
   $$('#dock [data-go]').forEach(b => { const o = shown(b.dataset.go); b.classList.toggle('on', o); b.dataset.go === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
-  document.body.classList.toggle('slim', !!side || !['drive', 'tuner'].includes(view)); $('#grip').hidden = !side;
+  document.body.dataset.view = view; document.body.classList.toggle('slim', !!side || !['drive', 'tuner'].includes(view)); $('#grip').hidden = !side;
   $('#splitb span').textContent = side ? 'Exit split' : 'Split: ' + NAMES[last === view ? (view === 'map' ? 'music' : 'map') : last]; $('#splitb').classList.toggle('on', !!side); $('#layb').hidden = !(view === 'drive' || LAY[view]);
   [view, side].forEach((v, i) => v && open[v]?.(i ? undefined : arg)); emit('view', view); try { history.replaceState(null, '', '#' + view); } catch {}
 }

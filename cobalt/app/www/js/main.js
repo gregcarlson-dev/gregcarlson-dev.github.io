@@ -1,10 +1,10 @@
 import { $, $$, on, emit, store, settings, loc, findHelper, helper, startGps, sunElevation, say, natural, clock, clamp } from './core.js';
 import { initWidgets, drawBoard, live, hooks, board, viewOf, refreshAll } from './widgets.js';
 import { initTach, initDrive, paintDrive, draw as drawTach, disp, vitals, gauge } from './drive.js'; import { go, view, shown, setOpeners, initLayout } from './layout.js';
-import { initTuner, revs, stage, watched, garage, isPlaying, sound, healSound, redraw } from './tuner.js'; import { openMap, route, navigating, carryOn } from './map.js'; import { initMusic, openMusic, playStation, playerCard, onAir } from './music.js'; import { watch, beat, fault, before, note } from './guard.js';
+import { initTuner, revs, stage, watched, garage, isPlaying, sound, healSound, redraw } from './tuner.js'; import { openMap, route, navigating, carryOn } from './map.js'; import { initMusic, openMusic, playStation, playerCard, onAir } from './music.js'; import { initPhone, openPhone } from './phone.js'; import { watch, beat, fault, before, note } from './guard.js';
 import { initPins } from './pins.js'; import { initApps, openApps } from './apps.js'; import { initCar, openCar, demo, link, trips, autoConnect } from './car.js'; import { initVoice } from './voice.js'; import { initSettings, openSettings } from './settings.js'; import { gear, fuelGph } from './obd.js';
 
-setOpeners({ map: openMap, music: openMusic, apps: openApps, car: a => openCar(a), settings: openSettings, widgets: drawBoard, drive: paintDrive });
+setOpeners({ phone: openPhone, map: openMap, music: openMusic, apps: openApps, car: a => openCar(a), settings: openSettings, widgets: drawBoard, drive: paintDrive });
 hooks.go = p => { go('map'); route(p); }; hooks.play = (s, l) => playStation(s, l); hooks.player = playerCard; hooks.open = v => go(v); on('music', () => board.forEach(w => w.id === 'au-player' && emit('widget', w.i)));
 
 // ---- day and night by the real sun ----
@@ -47,8 +47,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet
 let lock; const awake = async () => { try { if (!document.hidden && 'wakeLock' in navigator) lock = await navigator.wakeLock.request('screen'); } catch {} }; document.addEventListener('visibilitychange', () => { awake(); if (!document.hidden) refreshAll(); });
 const scale = () => { document.documentElement.style.setProperty('--zoom', settings.zoom || 1); dispatchEvent(new Event('resize')); }; on('settings', scale); scale(); document.addEventListener('pointerdown', awake, { once: true });
 
-theme(); initLayout(); initTach(); initDrive(); initTuner(); initWidgets(); initMusic(); initPins(); initApps(); initCar(); initVoice(go); initSettings(); tick();
-go(['drive', 'map', 'music', 'widgets', 'tuner', 'car', 'apps', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'drive'); loop();
+theme(); initLayout(); initTach(); initDrive(); initTuner(); initWidgets(); initMusic(); initPins(); initApps(); initPhone(); initCar(); initVoice(go); initSettings(); tick();
+go(['drive', 'map', 'phone', 'music', 'widgets', 'tuner', 'car', 'apps', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'drive'); loop();
 const was = before(); if (was?.view) go(was.view);
 watch({ loop, heal: [healSound], now: () => ({ view, engine: isPlaying(), radio: onAir(), nav: navigating() }) });
 await findHelper(); if (store.get('gps')) startGps().catch(() => {}); const real = autoConnect(); if (!real && !helper.on && !store.get('noDemo')) demo();

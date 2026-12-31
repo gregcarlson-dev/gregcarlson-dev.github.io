@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cobalt Head Unit phone helper (runs in Termux). Version 2.1.0
+"""Cobalt Head Unit phone helper (runs in Termux). Version 2.2.0
 
 Serves the dashboard at http://127.0.0.1:8080 and gives it the few things a web page can't do alone:
 list and open apps, control phone music, reach WiFi OBD adapters, and fetch the API sources that block web pages.
@@ -13,7 +13,7 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-VERSION = '2.1.0'
+VERSION = '2.2.0'
 HOME = os.environ.get('COBALT_HOME', os.path.expanduser('~/cobalt')); WWW = os.path.join(HOME, 'www')
 PORT = int(os.environ.get('COBALT_PORT', '8080')); HOSTS = {f'127.0.0.1:{PORT}', f'localhost:{PORT}'}
 ALLOW = {'aa.usno.navy.mil', 'api-v2.hearthis.at', 'api-web.nhle.com', 'api.adsb.lol', 'api.adviceslip.com', 'api.alternative.me', 'api.bls.gov', 'api.chess.com', 'api.citybik.es', 'api.datamuse.com', 'api.dictionaryapi.dev', 'api.fda.gov', 'api.fiscaldata.treasury.gov', 'api.github.com', 'api.gold-api.com', 'api.jolpi.ca', 'api.nobelprize.org', 'api.scryfall.com', 'api.sunrisesunset.io', 'api.thecatapi.com', 'api.tidesandcurrents.noaa.gov', 'api.tvmaze.com', 'api.zippopotam.us', 'bible-api.com', 'catfact.ninja', 'commons.wikimedia.org', 'corporatebs-generator.sameerkumar.website', 'corquaid.github.io', 'dev.to', 'developer.nlr.gov', 'developer.nps.gov', 'dog.ceo', 'en.wikivoyage.org', 'game.dientuductho.com', 'images-api.nasa.gov', 'ipwho.is', 'itunes.apple.com', 'livetrafficcam.com', 'macrostrat.org', 'marine-api.open-meteo.com', 'mempool.space', 'oilandmiles.com', 'open.er-api.com', 'openaccess-api.clevelandart.org', 'openlibrary.org', 'paleobiodb.org', 'randomfox.ca', 'rss.applemarketingtools.com', 'services3.arcgis.com', 'sportscore.com', 'statsapi.mlb.com', 'uselessfacts.jsph.pl', 'v2.jokeapi.dev', 'www.cheapshark.com', 'www.federalregister.gov', 'www.fema.gov', 'www.gamerpower.com', 'www.hebcal.com', 'www.nhc.noaa.gov', 'www.refugerestrooms.org', 'www.saferproducts.gov', 'www.themealdb.com', 'www.thesportsdb.com', 'xkcd.com', 'yesno.wtf',
@@ -236,11 +236,173 @@ def elm_close(_=None):
     return {'ok': True}
 
 
+# ---------- calls and texts ----------
+# Texts, contacts and the call list come from Termux:API, which only answers after you allow each one on the phone.
+# Ringing, answering and hanging up use the paired app control. Nothing here is written to disk or sent anywhere.
+TALK = {'com.google.android.apps.messaging', 'com.samsung.android.messaging', 'com.android.mms', 'com.whatsapp', 'org.thoughtcrime.securesms', 'com.facebook.orca', 'org.telegram.messenger'}
+CALLER = {'com.samsung.android.incallui', 'com.google.android.dialer', 'com.android.incallui', 'com.android.dialer', 'com.samsung.android.dialer', 'com.android.server.telecom'}
+FRONT = {'pkg': None}; NOTES = {'t': 0.0, 'l': []}; QUIET = os.path.join(HOME, 'quiet')
+WAITING = 'The phone hasn’t allowed this yet.'
+
+
+def tapi(*cmd, stdin=None, timeout=15):
+    try: r = subprocess.run(list(cmd), capture_output=True, text=True, errors='replace', timeout=timeout, input=stdin)
+    except FileNotFoundError: raise Oops(503, 'Termux:API isn’t installed. Install it from F-Droid, then run the setup line again.')
+    except subprocess.TimeoutExpired: raise Oops(504, WAITING + ' Look for a box asking to allow it.')
+    return r.stdout.strip()
+
+
+def tjson(*cmd, timeout=15):
+    out = tapi(*cmd, timeout=timeout)
+    try: j = json.loads(out)
+    except ValueError: raise Oops(403, WAITING)
+    if isinstance(j, dict) and j.get('error'): raise Oops(403, WAITING)
+    return j if isinstance(j, list) else []
+
+
+def stamp(s):  # '2026-12-31 11:05' or milliseconds
+    if isinstance(s, (int, float)) or str(s).isdigit(): return int(s)
+    for f in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M'):
+        try: return int(time.mktime(time.strptime(str(s), f)) * 1000)
+        except ValueError: pass
+    return 0
+
+
+def tail10(n): return re.sub(r'\D', '', str(n or ''))[-10:]
+
+
+def threads():
+    by = {}
+    for m in tjson('termux-sms-list', '-t', 'all', '-l', '300', timeout=25):
+        n = m.get('number') or m.get('address') or ''; k = tail10(n) or n; t = by.setdefault(k, {'name': '', 'number': n, 'msgs': [], 'unread': 0}); me = m.get('type') in ('sent', 'outbox', 'queued')
+        if m.get('sender') and not me: t['name'] = m['sender'] if tail10(m['sender']) != k else ''
+        t['msgs'].append({'me': int(me), 't': stamp(m.get('received') or m.get('date') or 0), 'b': str(m.get('body') or '')[:2000]}); t['unread'] += 0 if me or m.get('read', True) else 1
+    for t in by.values(): t['msgs'] = sorted(t['msgs'], key=lambda m: m['t'])[-60:]
+    return {'threads': sorted(by.values(), key=lambda t: -t['msgs'][-1]['t'])[:60]}
+
+
+def calls():
+    kind = {'INCOMING': 'in', 'OUTGOING': 'out', 'MISSED': 'missed', 'REJECTED': 'missed'}; out = []
+    for c in tjson('termux-call-log', '-l', '60'):
+        d = 0
+        for x in str(c.get('duration') or '0').split(':'): d = d * 60 + int(x or 0)
+        n = c.get('name') or ''; out.append({'name': '' if n == 'UNKNOWN_CALLER' else n, 'number': c.get('phone_number') or '', 'type': kind.get(c.get('type'), 'in'), 't': stamp(c.get('date') or 0), 'd': d})
+    return {'calls': sorted(out, key=lambda c: -c['t'])}
+
+
+def contacts():
+    seen, out = set(), []
+    for c in sorted(tjson('termux-contact-list', timeout=25), key=lambda c: str(c.get('name', '')).lower()):
+        k = (c.get('name'), tail10(c.get('number')))
+        if c.get('name') and k[1] and k not in seen: seen.add(k); out.append({'name': c['name'], 'number': c['number']})
+    return {'contacts': out}
+
+
+def notes():  # what the phone's notification shade shows, read at most every 2 seconds
+    if time.time() - NOTES['t'] > 2:
+        try: NOTES['l'] = tjson('termux-notification-list', timeout=6)
+        except Oops: NOTES['l'] = []
+        NOTES['t'] = time.time()
+    return NOTES['l']
+
+
+def call_state():
+    try: s = sh('dumpsys', 'telephony.registry', timeout=6)
+    except Oops: return {'state': 'idle'}
+    st = [int(x) for x in re.findall(r'mCallState=(\d)', s)]; st = 1 if 1 in st else 2 if 2 in st else 0
+    if not st: return {'state': 'idle'}
+    n = next((x for x in re.findall(r'mCallIncomingNumber=([+\d]+)', s) if x), ''); name = ''
+    for x in notes():
+        if x.get('packageName') in CALLER and x.get('title'): name = str(x['title']).strip()[:80]; break
+    if name and len(re.sub(r'\D', '', name)) >= 7: n, name = n or name, ''
+    return {'state': 'ringing' if st == 1 else 'active', 'number': n, 'name': '' if re.fullmatch(r'(incoming|ongoing|dialing|call).*', name, re.I) else name}
+
+
+def phone_state():
+    m = None
+    for x in notes():
+        if x.get('packageName') in TALK and x.get('title') and x.get('content'):
+            t = stamp(x.get('when') or 0)
+            if not m or t > m['t']: m = {'id': f"{x.get('key') or x.get('id')}|{t}|{x['content']}"[:300], 'name': str(x['title'])[:80], 'number': '', 'b': str(x['content'])[:600], 't': t}
+    if m and len(re.sub(r'\D', '', m['name'])) >= 7: m.update(number=m['name'], name='')
+    return {'call': call_state(), 'msg': m}
+
+
+def number(d):
+    n = re.sub(r'[\s().-]', '', str(d.get('number') or ''))
+    if not re.fullmatch(r'\+?[\d*#]{2,20}', n): raise Oops(400, 'That isn’t a phone number.')
+    return n
+
+
+def in_front():
+    m = re.search(r'(?:topResumedActivity|mResumedActivity|ResumedActivity)[^\n]*? ([\w.]+)/', sh('dumpsys', 'activity', 'activities')); return m.group(1) if m else None
+
+
+def come_back():  # the phone's own call screen opens over everything: bring the head unit back to the front
+    pkg = FRONT['pkg']
+    if not pkg: return
+    for wait in (1.2, 1.8, 3):
+        time.sleep(wait)
+        try:
+            if in_front() != pkg: sh('monkey', '-p', pkg, '-c', 'android.intent.category.LAUNCHER', '1')
+        except Oops: return
+
+
+def hold_front():
+    try: FRONT['pkg'] = in_front()
+    except Oops: FRONT['pkg'] = None
+    threading.Thread(target=come_back, daemon=True).start()
+
+
+def call(d):
+    n = number(d)
+    if n in ('911', '112', '999'): return emergency()
+    hold_front(); tapi('termux-telephony-call', n); return {'ok': True}
+
+
+def emergency(_=None): sh('am', 'start', '-a', 'android.intent.action.DIAL', '-d', 'tel:911'); return {'ok': True}
+
+
+def answer():
+    if call_state()['state'] != 'ringing': raise Oops(409, 'Nobody is calling.')
+    hold_front(); sh('input', 'keyevent', '5'); return {'ok': True}
+
+
+def end():
+    if call_state()['state'] == 'idle': return {'ok': True}  # with no call, this key would turn the screen off
+    sh('input', 'keyevent', '6'); return {'ok': True}
+
+
+def sms(d):
+    n, t = number(d), str(d.get('text') or '').strip()
+    if not t or len(t) > 1000: raise Oops(400, 'Write a message of up to 1,000 characters.')
+    out = tapi('termux-sms-send', '-n', n, stdin=t, timeout=20)
+    if 'error' in out.lower(): raise Oops(403, 'The phone hasn’t allowed sending texts yet.')
+    return {'ok': True}
+
+
+def phone_setup():  # each of these makes the phone show its own Allow box the first time
+    for c in (('termux-sms-list', '-l', '1'), ('termux-contact-list',), ('termux-call-log', '-l', '1')):
+        try: tapi(*c, timeout=30)
+        except Oops as e:
+            if e.code == 503: raise
+    return {'ok': True}
+
+
+def quiet(on):  # the phone's floating pop-ups, off only while the head unit is on screen
+    if on == os.path.exists(QUIET): return
+    try: sh('settings', 'put', 'global', 'heads_up_notifications_enabled', '0' if on else '1')
+    except Oops: return
+    if on: open(QUIET, 'w').close()
+    else: os.remove(QUIET)
+
+
 # ---------- bring the screen back if the browser crashes ----------
 BEAT = {'s': '', 't': 0.0}; TRIES = []
 
 
-def beat(d): BEAT.update(s='here' if d.get('s') == 'here' else 'away', t=time.time()); return {'ok': True}
+def beat(d):
+    BEAT.update(s='here' if d.get('s') == 'here' else 'away', t=time.time()); quiet(BEAT['s'] == 'here' and d.get('quiet') is True); return {'ok': True}
 
 
 def crashed(now, gap):  # the page checks in every 10 seconds while it's on screen, and says so when you leave it
@@ -258,9 +420,10 @@ def reopen():
 
 
 def lookout():
-    last = time.time()
+    last = time.time(); quiet(False)
     while True:
         time.sleep(5); now = time.time(); gap, last = now - last, now
+        if now - BEAT['t'] > 40: quiet(False)
         if crashed(now, gap): TRIES.append(now); BEAT['t'] = now; print('screen stopped answering, reopening it', file=sys.stderr); reopen()
 
 
@@ -290,12 +453,12 @@ class H(SimpleHTTPRequestHandler):
             if not d: raise Oops(404, 'No icon.')
             return 200, d, 'image/png' if d[:4] == b'\x89PNG' else 'image/webp'
         def prox(): check(q.get('u', '')); c, ct, b = fetch(q['u']); return c, b, ct
-        fn = {'health': lambda: {'ok': True, 'version': VERSION, 'adb': bool(device())}, 'apps': lambda: {'apps': apps()}, 'icon': pic, 'media': lambda: parse_media(sh('dumpsys', 'media_session')), 'proxy': prox, 'icy': lambda: icy(q.get('u', ''))}.get(p)
+        fn = {'health': lambda: {'ok': True, 'version': VERSION, 'adb': bool(device())}, 'apps': lambda: {'apps': apps()}, 'icon': pic, 'media': lambda: parse_media(sh('dumpsys', 'media_session')), 'proxy': prox, 'phone/state': phone_state, 'phone/threads': threads, 'phone/calls': calls, 'phone/contacts': contacts, 'icy': lambda: icy(q.get('u', ''))}.get(p)
         self.handle_api(fn, p == 'icon') if fn else self.out(404, {'error': 'Not found.'})
     def do_POST(self):
         try: d = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length', 0)), 20000)) or b'{}'); assert isinstance(d, dict)
         except Exception: return self.out(400, {'error': 'Bad request.'})
-        fn = {'/api/launch': lambda: launch(d.get('pkg')), '/api/ask': lambda: ask(d), '/api/media': lambda: media_key(d.get('key')), '/api/ebay': lambda: ebay(d), '/api/elm/open': lambda: elm_open(d), '/api/elm/send': lambda: elm_send(d), '/api/elm/close': elm_close, '/api/beat': lambda: beat(d)}.get(self.path)
+        fn = {'/api/launch': lambda: launch(d.get('pkg')), '/api/ask': lambda: ask(d), '/api/media': lambda: media_key(d.get('key')), '/api/ebay': lambda: ebay(d), '/api/elm/open': lambda: elm_open(d), '/api/elm/send': lambda: elm_send(d), '/api/elm/close': elm_close, '/api/beat': lambda: beat(d), '/api/phone/call': lambda: call(d), '/api/phone/answer': answer, '/api/phone/end': end, '/api/phone/sms': lambda: sms(d), '/api/phone/emergency': emergency, '/api/phone/setup': phone_setup}.get(self.path)
         self.handle_api(fn) if fn else self.out(404, {'error': 'Not found.'})
 
 

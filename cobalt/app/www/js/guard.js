@@ -14,7 +14,7 @@ let leaving = false;
 // What was going on before, if the app stopped without being closed
 export function before() { const r = store.get('resume'); return r && !r.clean && Date.now() - r.at < 6e5 ? r : null; }
 export function watch({ now, heal, loop }) {
-  state = now; const page = s => helper.on && api('beat', { method: 'POST', keepalive: true, body: JSON.stringify({ s }) }).catch(() => {}); let last = performance.now(), n = 0;
+  state = now; const page = s => helper.on && api('beat', { method: 'POST', keepalive: true, body: JSON.stringify({ s, quiet: !!settings.phone && settings.quiet !== false }) }).catch(() => {}); let last = performance.now(), n = 0;
   setInterval(async () => { const t = performance.now(), gap = t - last; last = t; n++; if (document.hidden) return; if (gap > 6000) alive = t; // the phone was asleep, nothing is wrong
     if (t - alive > 5000) { alive = t; note('Screen updates restarted'); loop(); } for (const f of heal) try { const m = await f(); if (m) note(m); } catch (e) { note('A repair failed', e.message); }
     if (n % 5 === 0) keep(); if (n % 10 === 0) { if (!helper.on) findHelper(); page('here'); } if (n % 20 === 0) { const m = await healGps(); m && note(m); } }, 1000);

@@ -1,5 +1,22 @@
 # Release notes
 
+## Version 2.2
+*December 31, 2026*
+
+**New**
+- **Phone screen.** Read and send texts, see recent calls and contacts, and dial, all inside the head unit. Speak a message instead of typing it.
+- **Calls and texts never cover the screen.** When someone calls or texts, the bottom menu becomes Answer and Decline, or Read aloud and Reply. During a call the Phone button shows the timer and Hang up sits at the end of the menu.
+- Music and engine sound step aside for a call, then come back.
+- **By voice:** "call Mom", "text Mom I'm on my way", "read my texts", "answer", "hang up".
+- Settings can read new texts aloud and hide the phone's own pop-ups while the head unit is on screen.
+- Messages, names and numbers stay on the phone. They are never saved by the app or put in a profile.
+
+**Changed**
+- Switching scenery takes a fraction of a second instead of up to three, and switching vehicles is several times faster.
+
+**Not tested yet**
+- Calls and texts were tested against a pretend phone, not a real one. Chats that use RCS arrive as pop-ups with the latest message, but the full history may only show regular texts.
+
 ## Version 2.1
 *December 31, 2026*
 

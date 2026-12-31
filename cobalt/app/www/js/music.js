@@ -38,6 +38,7 @@ export async function ctl(a) {
   if (cur) { skips = 0; bad.clear(); const n = after(cur, a === 'next' ? 1 : -1); n ? start(n) : surprise(GENRES.includes(qtag) ? qtag : undefined); return; }
   if (!helper.on) return surprise(); try { await api('media', { method: 'POST', body: JSON.stringify({ key: a }) }); setTimeout(poll, 500); } catch (e) { toast(e.message, true); }
 }
+let forCall = false; on('call', on => { if (on) { forCall = !!cur && !!au && !au.paused; if (forCall) au.pause(); } else if (forCall) { forCall = false; if (cur) start(cur, true); } }); // the radio steps aside for a call
 export function stop() { tok++; clearTimeout(timer); clearTimeout(steady); state = ''; au?.pause(); au?.removeAttribute('src'); cur = null; meta = {}; paint(); }
 export async function surprise(g) { const t = g || GENRES[Math.floor(Math.random() * GENRES.length)]; try { const l = await stations({ get }, { tag: t }); if (!l.length) throw 0; if (tag !== t) { tag = t; store.set('tag', t); list = l; draw(); chips(); } qtag = t; queue = l; skips = 0; bad.clear(); start(l[Math.floor(Math.random() * Math.min(25, l.length))]); } catch { toast('No stations answered. Try again.', true); } }
 export function volume(v) { vol = clamp(v, 0, 1); store.set('vol', vol); if (au) au.volume = vol; $$('.vol').forEach(e => { if (e !== document.activeElement) e.value = vol; }); }

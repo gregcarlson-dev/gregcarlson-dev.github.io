@@ -9,7 +9,7 @@ export const garage = Object.assign({ engine: 'ecotec', view: 'exhaust', vol: .8
 if (!ENGINES[garage.engine]) garage.engine = 'ecotec'; if (garage.body === 'moto') garage.body = 'cruiser'; if (!BODY[garage.body] && garage.body !== 'own') garage.body = 'sedan'; if (!RIMS[garage.rims]) garage.rims = 'alloy';
 const save = () => store.set('garage', garage), E = () => ENGINES[garage.engine];
 let ac, node, gain, playing = false, tab = 'engine', gas = 0, brake = 0, wait = 0, G3, loading, popNow = 0, S = {}; const dt0 = new Drivetrain(E()); dt0.mode = garage.mode; dt0.auto = garage.auto;
-export const isPlaying = () => playing; if (globalThis.document) document.addEventListener('pointerdown', () => playing && ac?.state === 'suspended' && ac.resume(), true);
+export const isPlaying = () => playing; on('call', on => { if (gain) gain.gain.setTargetAtTime(on ? 0 : garage.vol, ac.currentTime, .1); }); if (globalThis.document) document.addEventListener('pointerdown', () => playing && ac?.state === 'suspended' && ac.resume(), true);
 
 // ---------- sound ----------
 const packs = {};
@@ -71,7 +71,7 @@ async function ownDo(k, file) {
   try { if (k === 'add') return $('#ofile').click(); const o = await O(); if (k === 'file') { toast('Opening the model'); const i = await o.keep(file); own = { name: (await o.saved()).name }; garage.body = 'own'; garage.ownTurn = 0; if (i.tris > 5e5) toast(`That model has ${Math.round(i.tris / 1000).toLocaleString()} thousand faces. It may run slowly on a phone.`, true); }
     if (k === 'use') garage.body = 'own'; if (k === 'turn') { garage.body = 'own'; garage.ownTurn = (garage.ownTurn + 1) % 4; } if (k === 'drop') { await o.forget(); own = null; garage.body = 'sedan'; } save(); await dress(); col(); if (k === 'file' && !(await o.build({ turn: garage.ownTurn, len: garage.ownLen })).wheels.length) toast('Loaded. This model’s wheels aren’t separate parts, so they won’t spin.', true); } catch (e) { toast(e.message, true); }
 }
-const dress = async () => { if (!G3) return; G3.toys(settings.fun); G3.setWorld(garage.world); if (garage.body === 'own') try { await ownFit(); } catch (e) { console.warn(e); garage.body = 'sedan'; } G3.setCar(garage.body, garage.paint, garage.rims, garage.stance, { driver: garage.driver, shades: garage.shades, arm: garage.arm, extras: garage.extras }); }; let funny = ''; on('settings', () => { const k = [settings.fun?.eyes, settings.fun?.disco].join(); if (k !== funny) { funny = k; dress(); } });
+const dress = async () => { if (!G3) return; G3.toys(settings.fun); await G3.setWorld(garage.world); if (garage.body === 'own') try { await ownFit(); } catch (e) { console.warn(e); garage.body = 'sedan'; } G3.setCar(garage.body, garage.paint, garage.rims, garage.stance, { driver: garage.driver, shades: garage.shades, arm: garage.arm, extras: garage.extras }); }; let funny = ''; on('settings', () => { const k = [settings.fun?.eyes, settings.fun?.disco].join(); if (k !== funny) { funny = k; dress(); } });
 export function setEngine(id) { garage.engine = id; save(); swap(); col(); }
 
 // ---------- one step per frame, shared by the sound, the picture and the rev counter ----------

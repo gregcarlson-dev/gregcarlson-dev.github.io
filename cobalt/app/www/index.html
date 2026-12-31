@@ -16,7 +16,7 @@
 </header>
 <div id="edge" aria-hidden="true"></div><div id="scan" aria-hidden="true" hidden></div><div id="show" hidden></div><div id="alert" role="alert" hidden></div>
 <main>
-  <section id="v-drive" class="view"></section><section id="v-map" class="view" hidden></section><section id="v-music" class="view" hidden></section>
+  <section id="v-drive" class="view"></section><section id="v-map" class="view" hidden></section><section id="v-phone" class="view" hidden></section><section id="v-music" class="view" hidden></section>
   <section id="v-widgets" class="view" hidden></section><section id="v-tuner" class="view" hidden></section><section id="v-car" class="view" hidden></section>
   <section id="v-apps" class="view" hidden></section><section id="v-settings" class="view" hidden></section>
   <div id="grip" hidden><button data-g="l" aria-label="Expand the left side">▶</button><i></i><button data-g="r" aria-label="Expand the right side">◀</button></div>
@@ -24,13 +24,16 @@
 <nav id="dock" aria-label="Main">
   <button data-go="drive"><svg viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 15l4.5-5.5"/></svg>Drive</button>
   <button data-go="map"><svg viewBox="0 0 24 24"><path d="M12 3 5 20l7-3.5L19 20z"/></svg>Map</button>
+  <button data-go="phone"><svg viewBox="0 0 24 24"><path d="M7 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 5 6a2 2 0 0 1 2-2z"/></svg><span>Phone</span><u hidden></u></button>
   <button data-go="music"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>Music</button>
   <button data-go="widgets"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM4 15h7v5H4zM15 4h5v5h-5zM15 13h5v7h-5z"/></svg>Widgets</button>
   <button data-go="tuner"><svg viewBox="0 0 24 24"><path d="M13 2 5 13.5h6L10 22l8.5-12h-6z"/></svg>Tuner</button>
   <button data-go="car"><svg viewBox="0 0 24 24"><path d="M3 16v-4l2-5h14l2 5v4zM5 16v3m14-3v3M3.5 12h17"/></svg>Car</button>
   <button data-go="apps"><svg viewBox="0 0 24 24"><path d="M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z"/></svg>Apps</button>
   <button id="splitb"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM12 5v14"/></svg><span>Split</span></button>
+<button id="hang" hidden><svg viewBox="0 0 24 24"><path d="M3 14c5-5 13-5 18 0l-2.5 3-3.500-1.500V13a12 12 0 0 0-6 0v2.500L5.500 17z"/></svg>Hang up</button>
 </nav>
+<div id="pbar" role="alert" hidden></div>
 <div id="pins" hidden></div><div id="fw" hidden></div><div id="pip" hidden></div><div id="sheet" hidden></div><div id="toast" role="status"></div>
 <script src="vendor/satellite.min.js" defer></script><script type="module" src="js/main.js"></script>
 </body></html>

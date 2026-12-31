@@ -12,6 +12,7 @@ A 7-inch car dashboard that runs from an Android phone. It reads the engine over
 |---|---|
 | Drive | Sweeping tachometer, speed, gear, live MPG, engine vitals, seven speedometer styles, and any widgets you pin |
 | Map | Full in-app navigation with voice, stops, place cards, gas advice and places along the way. 3D buildings and weather radar |
+| Phone | Texts, recent calls, contacts and a keypad. A ringing call or new text takes over the bottom menu, so nothing covers the screen |
 | Music | Controls what's playing on the phone, plus free internet radio with favorites |
 | Widgets | Your board, and a library to browse by category with a live preview before adding |
 | Tuner | 20 real engines you can hear and see running in 3D, ten cars and trucks, five motorcycles, or your own 3D model, with drivers, scenery and motion blur. Rev it, drive it, or follow your own car |
@@ -79,6 +80,7 @@ Android apps and music ◀──▶ phone helper ─────┘
 - **`app/www/js/engine.js`**: the engines, and the rev limiter, gearbox and heat behind them.
 - **`app/www/js/scene3d.js`**: the 3D engine and vehicles, drawn with three.js. `speed.js` adds per-pixel motion blur, `bikes.js` the motorcycles, and `own.js` loads your own model.
 - **`app/www/js/profiles.js`**: named settings profiles, with optional sync to the user's own Google Drive app folder. No server and no secret keys.
+- **`app/www/js/phone.js`**: calls and texts, through Termux:API and the paired app control on the phone.
 - **`app/www/js/guard.js`**: the watchdog. It restarts any part that stops and restores the session after a crash.
 - **`app/www/js/agents.js`**: works out which AI app a question is for and hands it over.
 - **`app/helper.py`**: runs in Termux on the phone. It listens only on the phone itself, rejects requests from other websites, fetches only from the sources in its list, and blocks OBD commands that clear or control anything.

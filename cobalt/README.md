@@ -20,32 +20,47 @@ A 7-inch car dashboard that runs from an Android phone. It reads the engine over
 
 ## The API widget library
 
-41 widgets, all free: 39 fed by web APIs, and 2 fed by the car itself.
+110 widgets in 16 categories, all free: 108 fed by web APIs, and 2 fed by the car itself.
 
-| Category | Widgets |
-|---|---|
-| Weather | Now, rain in 2 hours, alerts, 7-day forecast, air quality, radar |
-| Night sky | Space station flyover, bright satellites, stargazing outlook, northern lights, next launch, space photo |
-| Road and fuel | US fuel prices, gas near you, find the nearest, drive time, elevation, flood zone |
-| Your car | Engine vitals, trip, recalls, common problems, VIN lookup, parts prices |
-| Around you | Where am I, landmarks, earthquakes |
-| Nature and water | Wildlife seen nearby, most-seen species, river levels |
-| Events and dates | Ticketmaster, SeatGeek, next holiday, on this day |
-| Radio, news, money | Stations by genre, tech and space news, jokes, trivia, crypto, exchange rates |
+| Category | Count | Widgets |
+|---|---|---|
+| Weather | 8 | Weather now, Rain in the next 2 hours, Weather alerts, 7-day forecast, Air quality, Rain radar, Sunset and golden hour, Tides and waves |
+| Night sky | 11 | Space station flyover, Bright satellites tonight, Is tonight worth it, Northern lights, Next rocket launch, Space photo of the day, Next moon phases, People in space, Asteroids passing today, Solar activity, NASA photo library |
+| Road and fuel | 9 | US fuel prices, Gas near you, Find the nearest…, Drive time to a place, Elevation, Flood zone, EV charging near you, Accessible restrooms, Traffic cameras |
+| Your car | 9 | Engine vitals, This trip, Recalls, Common problems, VIN lookup, Parts prices, What does this code mean, Repair cost ranges, Crash test ratings |
+| Around you | 9 | Where am I, What’s that place, Earthquakes, Photos from around here, Travel guide, National parks, Bike share, Planes overhead, ZIP code lookup |
+| Nature and water | 6 | Wildlife seen near here, Most-seen species, River and creek levels, What’s under the road, Fossils found near here, Animal photos |
+| Recalls and alerts | 5 | Hurricanes and tropical storms, Wildfires near you, Product recalls, Medicine recalls, Disaster declarations |
+| Sports | 6 | My team, League: next and last game, Live scores, Baseball today, Hockey scores, Formula 1 standings |
+| Events and dates | 6 | Concerts and games, Live events, Next holiday, On this day, What today is, Shabbat times |
+| Music, radio and TV | 5 | Internet radio, On TV tonight, Songs by an artist, DJ mixes, Top charts |
+| Games | 6 | Road trip trivia, PC game deals, Free games right now, Chess puzzle of the day, xkcd comic, Random Magic card |
+| Food | 2 | What’s for dinner, Food recalls |
+| Quotes and facts | 11 | Dad joke, Random advice, Bible verse, Fact of the day, Cat fact, Puns, Conversation starters, Florida Man, this day, Yes or no, Corporate buzzwords, Word lookup |
+| Art and books | 3 | Museum piece, Books people are reading, Latest Nobel Prizes |
+| News and tech | 6 | Tech headlines, Space news, My internet connection, Trending on GitHub, Developer articles, New federal rules |
+| Money | 8 | Crypto prices, Exchange rates, Gold and silver, US inflation, US national debt, Currency converter, Crypto mood, Bitcoin network fees |
 
 **Build your own** turns any JSON address into a widget: paste it, tap a value, name it.
 
-### Starting list and what fit
+### Where the sources came from
 
-The library started from a list of APIs picked for other projects.
+The library was picked from a spreadsheet of 2,996 public APIs, plus a shorter list made for other projects. 93 widgets use a source on those lists. The rest fill gaps with other free sources.
 
-| On the list | Here | Why |
-|---|---|---|
-| Open-Meteo, National Weather Service, CelesTrak, iNaturalist, USGS elevation, FEMA flood zones | Yes | Free, no key |
-| Ticketmaster, SeatGeek, eBay Browse | Yes, with your own free key | Written to each API's documentation, not yet run with a live key. SeatGeek reviews new accounts |
-| Google Solar | No | Needs a billing account |
-| Printful | No | Order fulfillment, nothing to show on a dashboard |
-| Light-pollution tiles | No | No free, openly licensed API found |
+To make the cut, a source had to be free, show something worth reading at a glance, and send a small reply. Most of the spreadsheet doesn't fit that: developer tools, email checkers, test data, paid services, and APIs that need a server.
+
+| Left out | Why |
+|---|---|
+| World fuel prices, Mars weather, Pokémon, the daily food recall feed | Replies of 340 KB to 1.7 MB each |
+| Google Solar | Needs a billing account |
+| Printful | Order fulfillment, nothing to show on a dashboard |
+| About 80 others tested | No answer to a web page, a sign-up needed, or the address is gone |
+
+### Staying light
+
+- Half the catalog is a separate file, about 18 KB compressed, fetched the first time the library opens or the board needs it.
+- Only widgets you've added fetch anything, and only while they're on screen. Weather and its alerts keep running so warnings still speak.
+- Every reply is saved and reused until it's due for a refresh, from two minutes for planes to a month for crash ratings.
 
 ## How it works
 
@@ -57,7 +72,7 @@ Android apps and music ◀──▶ phone helper ─────┘
 
 - **`app/www/js/obd.js`**: ELM327 driver. Joins multi-frame CAN replies, asks for up to six readings per request, reads often-changing values more often, and falls back for older protocols. Read-only by design.
 - **`app/www/js/sim.js`**: a virtual car behind a virtual ELM327. It answers in adapter text, so the demo runs through the real decoder.
-- **`app/www/js/catalog.js`**: the widget catalog. Adding a source is one entry: address, refresh time, and how to read the reply.
+- **`app/www/js/catalog.js`**: the widget catalog, with the second half in `more.js`. Adding a source is one entry: address, refresh time, and how to read the reply.
 - **`app/www/js/widgets.js`**: fetching with retries, caching, offline fallback, the board and the library.
 - **`app/www/js/dsp.js`**: engine sound. Each cylinder fires at its crank angle into its bank's exhaust pipe model, inside an AudioWorklet.
 - **`app/helper.py`**: runs in Termux on the phone. It listens only on the phone itself, rejects requests from other websites, fetches only from the sources in its list, and blocks OBD commands that clear or control anything.
@@ -76,9 +91,10 @@ python3 cobalt/tests/test_helper.py
 | Decoding, fuel use, gear estimate, codes, readiness, VIN | 13 automated tests |
 | Engine sound: firing frequency for all seven engines, levels, V8 burble | 9 automated tests |
 | Phone helper: apps, music, security rules, WiFi adapter | 9 automated tests with a stand-in phone |
-| Key-free web sources | 32 of 33 answered from the published page on December 31, 2026. NASA's photo service was returning errors. You can rerun this in Settings. VIN lookup uses the same NHTSA service family but wasn't run live |
+| Key-free web sources | 89 of 96 answered in one run from the published page on December 31, 2026. Of the 7 misses, 5 were busy or down services, and 2 were faults since fixed. Rerun it in Settings, or open `tests/check.html`. VIN lookup uses the same NHTSA service family but wasn't run live |
 | Map, search and routing | Checked in desktop Chrome from the published page |
-| US fuel prices | The source blocks web pages, so it needs the phone helper. Not yet confirmed on a phone |
+| Widgets that need the phone install: fuel prices, traffic cameras, hurricanes, planes overhead, hockey, xkcd, top charts | These sources block web pages, so they go through the phone helper. Not yet confirmed on a phone |
+| Library | 2 automated tests: every widget is complete, and every address is on the helper's list |
 | Real phone, real adapter, real car | Not tested yet |
 
 Gear and MPG are estimates. The gear uses typical ratios for this car and should be checked on the road.

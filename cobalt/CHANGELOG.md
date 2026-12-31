@@ -1,5 +1,24 @@
 # Release notes
 
+## Version 1.1
+*December 31, 2026*
+
+**New**
+- **110 widgets, up from 41.** New categories for sports, games, food, recalls and alerts, quotes and facts, and art and books.
+- Look up any trouble code, see what common repairs cost, check crash test ratings, and find EV chargers and accessible restrooms.
+- Tides, sunset and golden hour, asteroids, solar activity, wildfires, fossils, and the rock under the road.
+- Live scores, your team's next game, free games, song previews, tonight's TV, recipes, inflation, gold and a currency converter.
+
+**Changed**
+- Lighter on the phone. Widgets refresh only while you can see them, and half the library loads only when it's needed.
+- **Check all sources** in Settings runs five at a time.
+
+**Fixed**
+- Repair costs and crash ratings no longer fail when a source leaves a value blank.
+
+**Not tested yet**
+- Widgets that need the phone install: US fuel prices, Parts prices, Traffic cameras, Hurricanes and tropical storms, Planes overhead, Hockey scores, xkcd comic, Top charts.
+
 ## Version 1.0
 *December 31, 2026*
 

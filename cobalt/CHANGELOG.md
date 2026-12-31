@@ -1,5 +1,18 @@
 # Release notes
 
+## Version 1.6
+*December 31, 2026*
+
+**New**
+- **New vehicles:** compact, minivan, SUV and pickup, all built from the detailed concept car, with glass, headlights, panel gaps and an interior. They replace the hand-shaped ones.
+- **Realistic fire and smoke.** Exhaust flames, smoke and the burn inside each cylinder now come from a 3D gas simulation. You can see each cylinder light and burn out.
+
+**Changed**
+- The natural voice now runs on the graphics chip, because the processor alone was too slow. The one-time download is about 160 MB.
+
+**Fixed**
+- Dragging the vehicle turned the engine instead. Each one now turns when you drag it.
+
 ## Version 1.5
 *December 31, 2026*
 

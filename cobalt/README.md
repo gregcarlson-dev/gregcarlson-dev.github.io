@@ -14,7 +14,7 @@ A 7-inch car dashboard that runs from an Android phone. It reads the engine over
 | Map | Free vector map, place search, route preview, rain radar, and a handoff to Google Maps or Waze for turn-by-turn |
 | Music | Controls what's playing on the phone, plus free internet radio with favorites |
 | Widgets | Your board, and a library to browse by category with a live preview before adding |
-| Tuner | 15 real engines you can hear and see running in 3D, and nine vehicles to customize. Rev it, drive it, or follow your own car |
+| Tuner | 15 real engines you can hear and see running in 3D, and five vehicles to customize. Rev it, drive it, or follow your own car |
 | Car | Adapter setup, trouble codes in plain English, emissions readiness, live data graphs, trip history with CSV export |
 | Voice | Car commands, plus a switch for who answers everything else: the head unit, Claude, Grok or Muse. It opens the app you have, so no API keys |
 | Apps | Every app on the phone, with search, pins and recents |
@@ -115,6 +115,6 @@ bash <(curl -fsSL https://gregcarlson-dev.github.io/cobalt/setup.sh)
 
 ## Credits
 
-Engine loops were rendered with [Engine Sim](https://github.com/ange-yaghi/engine-sim) by Ange Yaghi (MIT). The detailed car is [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) by Eric Chadwick, Darmstadt Graphics Group and Unity Fan ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), simplified here with logos removed. 3D by three.js (MIT). The optional natural voice is Kokoro (Apache-2.0) through kokoro-js. App icons come from the installed apps or their store listings and belong to their owners. Engine and vehicle names are only used to say what was simulated. This project isn't affiliated with their makers.
+Engine loops were rendered with [Engine Sim](https://github.com/ange-yaghi/engine-sim) by Ange Yaghi (MIT). The detailed car is [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) by Eric Chadwick, Darmstadt Graphics Group and Unity Fan ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), simplified here with logos removed, and reshaped into the other four vehicles. 3D by three.js (MIT). The optional natural voice is Kokoro (Apache-2.0) through kokoro-js. App icons come from the installed apps or their store listings and belong to their owners. Engine and vehicle names are only used to say what was simulated. This project isn't affiliated with their makers.
 
-Maps © OpenStreetMap contributors, tiles by OpenFreeMap. Radar by RainViewer. Prices by CoinGecko. Uses MapLibre GL JS (BSD-3-Clause), satellite.js (MIT), and the B612 and Saira typefaces (SIL Open Font License). The other vehicles and all engine models are original works.
+Maps © OpenStreetMap contributors, tiles by OpenFreeMap. Radar by RainViewer. Prices by CoinGecko. Uses MapLibre GL JS (BSD-3-Clause), satellite.js (MIT), and the B612 and Saira typefaces (SIL Open Font License). The engine models are original work, and the fire and smoke were simulated for this project.

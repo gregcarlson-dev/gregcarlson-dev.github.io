@@ -36,7 +36,10 @@ www/js/widgets.js
 www/js/worklet.js
 www/manifest.webmanifest
 www/model/ao.webp
+www/model/burst.webp
 www/model/concept.bin
+www/model/jet.webp
+www/model/smoke.webp
 www/model/tread.webp
 www/snd/2jz.json
 www/snd/2jz.ogg

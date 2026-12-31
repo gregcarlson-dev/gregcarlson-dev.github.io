@@ -1,6 +1,7 @@
 <!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width"><title>Widget source check</title>
 <h1>Widget source check</h1><p>Runs every key-free widget once and lists what each one would show.</p><p id="s">Running</p><pre id="o" style="white-space:pre-wrap"></pre>
 <div id="v-widgets" hidden></div>
+<script src="../app/www/vendor/satellite.min.js"></script>
 <script type="module">
 const { selfTest } = await import('../app/www/js/widgets.js'); let ok = 0; const o = document.getElementById('o'), s = document.getElementById('s');
 await selfTest((r, n, t) => { ok += r.ok; o.textContent += `${r.ok ? 'ok ' : 'BAD'} ${r.id} ${r.ms}ms | ${r.t}\n`; s.textContent = `${n} of ${t} checked, ${ok} answered`; }); s.textContent += '. Finished';

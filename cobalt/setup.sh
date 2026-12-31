@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Cobalt Head Unit 2.2.1: one-time phone setup. Run it again any time to update.
+# Cobalt Head Unit 2.2.2: one-time phone setup. Run it again any time to update.
 # Paste in Termux:   bash <(curl -fsSL https://gregcarlson-dev.github.io/cobalt/setup.sh)
 set -u
 BASE="${COBALT_BASE:-https://gregcarlson-dev.github.io/cobalt/app}"

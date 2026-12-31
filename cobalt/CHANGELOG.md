@@ -1,5 +1,14 @@
 # Release notes
 
+## Version 2.2.2
+*December 31, 2026*
+
+**New**
+- Repaint your own 3D model when its file names the paint.
+
+**Fixed**
+- Tires on your own models stay sharp at speed, and only the wheel inside them blurs.
+
 ## Version 2.2.1
 *December 31, 2026*
 

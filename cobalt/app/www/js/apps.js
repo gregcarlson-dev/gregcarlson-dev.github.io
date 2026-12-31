@@ -9,6 +9,7 @@ function draw() {
 }
 export async function openApps(force) { if (loaded && !force) return; loaded = true; if (!helper.on) { all = SAMPLE; draw(); return; } $('#agrid').innerHTML = '<p class="msg load">Reading the app list</p>'; try { all = (await api('apps')).apps; draw(); } catch (e) { loaded = false; $('#agrid').innerHTML = `<p class="msg" style="grid-column:1/-1">${esc(e.message)}</p>`; } }
 export async function launch(a) { if (!helper.on) return toast('This is a sample list. On the phone, this opens ' + a.name + '.'); rec = [a.pkg, ...rec.filter(p => p !== a.pkg)].slice(0, 12); store.set('recent', rec); try { await api('launch', { method: 'POST', body: JSON.stringify({ pkg: a.pkg }) }); } catch (e) { toast(e.message, true); } }
+export async function findApp(re) { await openApps(); return all.find(a => re.test(a.name)); }
 export async function openByName(n) { await openApps(); const k = n.toLowerCase().replace(/\W/g, ''), a = all.find(x => x.name.toLowerCase().replace(/\W/g, '') === k) || all.find(x => x.name.toLowerCase().replace(/\W/g, '').includes(k)); if (a) launch(a); return a?.name; }
 export function initApps() {
   const r = $('#v-apps'); r.innerHTML = `<div class="bar"><input type="search" id="aq" placeholder="Search your apps" aria-label="Search your apps"><div class="seg" id="af">${['All', 'Pinned', 'Recent'].map(t => `<button class="${t === f ? 'on' : ''}">${t}</button>`).join('')}</div><button class="btn" id="apin">Pin apps</button></div><div class="scroll apps" id="agrid"></div>`;

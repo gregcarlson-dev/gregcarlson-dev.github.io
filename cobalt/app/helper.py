@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Cobalt Head Unit phone helper (runs in Termux). Version 1.1.0
+"""Cobalt Head Unit phone helper (runs in Termux). Version 1.2.0
 
 Serves the dashboard at http://127.0.0.1:8080 and gives it the few things a web page can't do alone:
 list and open apps, control phone music, reach WiFi OBD adapters, and fetch the API sources that block web pages.
 
 Safety: it only listens on this phone, refuses requests that come from other websites, only fetches
 from the sources in ALLOW, and only talks to adapters on a private network address."""
-import io, ipaddress, json, os, re, socket, subprocess, sys, threading, time, zipfile, base64
+import io, ipaddress, json, os, re, shlex, socket, subprocess, sys, threading, time, zipfile, base64
 from concurrent.futures import ThreadPoolExecutor
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-VERSION = '1.1.0'
+VERSION = '1.2.0'
 HOME = os.environ.get('COBALT_HOME', os.path.expanduser('~/cobalt')); WWW = os.path.join(HOME, 'www')
 PORT = int(os.environ.get('COBALT_PORT', '8080')); HOSTS = {f'127.0.0.1:{PORT}', f'localhost:{PORT}'}
 ALLOW = {'aa.usno.navy.mil', 'api-v2.hearthis.at', 'api-web.nhle.com', 'api.adsb.lol', 'api.adviceslip.com', 'api.alternative.me', 'api.bls.gov', 'api.chess.com', 'api.citybik.es', 'api.datamuse.com', 'api.dictionaryapi.dev', 'api.fda.gov', 'api.fiscaldata.treasury.gov', 'api.github.com', 'api.gold-api.com', 'api.jolpi.ca', 'api.nobelprize.org', 'api.scryfall.com', 'api.sunrisesunset.io', 'api.thecatapi.com', 'api.tidesandcurrents.noaa.gov', 'api.tvmaze.com', 'api.zippopotam.us', 'bible-api.com', 'catfact.ninja', 'commons.wikimedia.org', 'corporatebs-generator.sameerkumar.website', 'corquaid.github.io', 'dev.to', 'developer.nlr.gov', 'developer.nps.gov', 'dog.ceo', 'en.wikivoyage.org', 'game.dientuductho.com', 'images-api.nasa.gov', 'ipwho.is', 'itunes.apple.com', 'livetrafficcam.com', 'macrostrat.org', 'marine-api.open-meteo.com', 'mempool.space', 'oilandmiles.com', 'open.er-api.com', 'openaccess-api.clevelandart.org', 'openlibrary.org', 'paleobiodb.org', 'randomfox.ca', 'rss.applemarketingtools.com', 'services3.arcgis.com', 'sportscore.com', 'statsapi.mlb.com', 'uselessfacts.jsph.pl', 'v2.jokeapi.dev', 'www.cheapshark.com', 'www.federalregister.gov', 'www.fema.gov', 'www.gamerpower.com', 'www.hebcal.com', 'www.nhc.noaa.gov', 'www.refugerestrooms.org', 'www.saferproducts.gov', 'www.themealdb.com', 'www.thesportsdb.com', 'xkcd.com', 'yesno.wtf',
@@ -109,6 +109,15 @@ def launch(pkg):
     out = sh('monkey', '-p', pkg, '-c', 'android.intent.category.LAUNCHER', '1')
     if 'aborted' in out or 'No activities' in out: raise Oops(404, 'That app couldn’t be opened. It may have been uninstalled.')
     return {'ok': True}
+
+
+def ask(d):  # share a question with an app you picked, the same way Android's Share button does
+    pkg, t = d.get('pkg'), re.sub(r'[\x00-\x1f]+', ' ', str(d.get('text') or '')).strip()[:1000]
+    if not PKG.fullmatch(pkg or ''): raise Oops(400, 'That isn’t a valid app name.')
+    if not t: return {**launch(pkg), 'sent': False}
+    out = sh('am', 'start', '-a', 'android.intent.action.SEND', '-t', 'text/plain', '-p', pkg, '--es', 'android.intent.extra.TEXT', shlex.quote(t), '2>&1')
+    if 'Starting' in out and 'rror' not in out.replace(t, ''): return {'ok': True, 'sent': True}
+    return {**launch(pkg), 'sent': False}
 
 
 # ---------- phone music ----------
@@ -236,7 +245,7 @@ class H(SimpleHTTPRequestHandler):
     def do_POST(self):
         try: d = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length', 0)), 20000)) or b'{}'); assert isinstance(d, dict)
         except Exception: return self.out(400, {'error': 'Bad request.'})
-        fn = {'/api/launch': lambda: launch(d.get('pkg')), '/api/media': lambda: media_key(d.get('key')), '/api/ebay': lambda: ebay(d), '/api/elm/open': lambda: elm_open(d), '/api/elm/send': lambda: elm_send(d), '/api/elm/close': elm_close}.get(self.path)
+        fn = {'/api/launch': lambda: launch(d.get('pkg')), '/api/ask': lambda: ask(d), '/api/media': lambda: media_key(d.get('key')), '/api/ebay': lambda: ebay(d), '/api/elm/open': lambda: elm_open(d), '/api/elm/send': lambda: elm_send(d), '/api/elm/close': elm_close}.get(self.path)
         self.handle_api(fn) if fn else self.out(404, {'error': 'Not found.'})
 
 

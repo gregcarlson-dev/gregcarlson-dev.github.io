@@ -1,5 +1,5 @@
 """Run: python3 -m unittest cobalt/tests/test_helper.py   Uses a fake phone (adb) and a fake WiFi adapter."""
-import http.client, json, os, re, socket, subprocess, sys, tempfile, threading, time, unittest, zipfile
+import http.client, json, os, re, shlex, socket, subprocess, sys, tempfile, threading, time, unittest, zipfile
 from pathlib import Path
 APP = Path(__file__).resolve().parents[1] / 'app'; PORT = 18080
 ADB = r'''#!/usr/bin/env python3
@@ -9,6 +9,7 @@ if a==['devices']: print('List of devices attached\n127.0.0.1:5555\tdevice'); sy
 a=a[3:]
 if a[:1]==['cmd']: print('2 activities found:\n  Activity #0:\n    com.spotify.music/.MainActivity\n  Activity #1:\n    com.example.plain/com.example.plain.Main')
 elif a[:2]==['pm','path']: print('package:'+d+'/'+a[2]+'.apk\npackage:'+d+'/split_config.apk')
+elif a[:1]==['am']: open(d+'/asks','a').write(' '.join(a)+'\n'); print('Error: Activity not started, unable to resolve Intent' if 'plain' in a[7] else 'Starting: Intent { act=android.intent.action.SEND }')
 elif a[:1]==['monkey']: print('Events injected: 1' if 'gone' not in a[2] else '** No activities found to run, monkey aborted.')
 elif a[:1]==['dumpsys']: print("""MEDIA SESSION SERVICE
   Sessions Stack - have 2 sessions:
@@ -52,6 +53,10 @@ class T(unittest.TestCase):
     def test_launch(self):
         self.assertEqual(self.rq('/api/launch', {'pkg': 'com.spotify.music'})[0], 200); self.assertEqual(self.rq('/api/launch', {'pkg': 'com.gone.app'})[0], 404)
         for bad in ('x; rm -rf /', '$(id)', '', None, 'com.a b'): self.assertEqual(self.rq('/api/launch', {'pkg': bad})[0], 400)
+    def test_ask_hands_text_to_an_app(self):
+        evil = "what's up; rm -rf / $(id) `id`"; r = self.rq('/api/ask', {'pkg': 'com.spotify.music', 'text': evil}); self.assertEqual(r, (200, {'ok': True, 'sent': True}))
+        line = (self.d / 'asks').read_text().splitlines()[-1]; self.assertEqual(shlex.split(line)[-2], evil)  # the phone's shell sees one harmless piece of text
+        self.assertEqual(self.rq('/api/ask', {'pkg': 'com.example.plain', 'text': 'hi'})[1]['sent'], False); self.assertEqual(self.rq('/api/ask', {'pkg': 'x; id', 'text': 'hi'})[0], 400)
     def test_music(self):
         m = self.rq('/api/media')[1]; self.assertEqual((m['title'], m['artist'], m['playing']), ('New Song', 'New Artist', True)); self.rq('/api/media', {'key': 'next'}); self.assertIn('87', (self.d / 'keys').read_text())
     def test_other_sites_are_refused(self):

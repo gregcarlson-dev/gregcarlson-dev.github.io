@@ -1,10 +1,24 @@
 # Release notes
 
+## Version 1.2
+*December 31, 2026*
+
+**New**
+- **Pick who answers.** Switch between the head unit, Claude, Grok and Muse from the voice panel, in Settings, or by saying "switch to Grok." Car commands keep working whichever one is on.
+- Say "ask Claude" and a question to use one agent just once, or "talk to Muse" to open it for a live conversation.
+- It uses the apps already on the phone, or their websites, so there are no API keys and no added cost.
+
+**Changed**
+- Removed the Florida Man widget. The library now has 109 widgets.
+
+**Not tested yet**
+- Handing a question to each app on a real phone. If an app won't take the text, the head unit opens it with the question already copied.
+
 ## Version 1.1
 *December 31, 2026*
 
 **New**
-- **109 widgets, up from 41.** New categories for sports, games, food, recalls and alerts, quotes and facts, and art and books.
+- **110 widgets, up from 41.** New categories for sports, games, food, recalls and alerts, quotes and facts, and art and books.
 - Look up any trouble code, see what common repairs cost, check crash test ratings, and find EV chargers and accessible restrooms.
 - Tides, sunset and golden hour, asteroids, solar activity, wildfires, fossils, and the rock under the road.
 - Live scores, your team's next game, free games, song previews, tonight's TV, recipes, inflation, gold and a currency converter.

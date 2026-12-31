@@ -9,6 +9,7 @@ www/fonts/saira-semi-condensed-latin-700-normal.woff2
 www/fonts/saira-semi-condensed-latin-800-normal.woff2
 www/icon.svg
 www/index.html
+www/js/agents.js
 www/js/apps.js
 www/js/car.js
 www/js/catalog.js

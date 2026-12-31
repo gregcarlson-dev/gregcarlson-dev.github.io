@@ -16,6 +16,7 @@ A 7-inch car dashboard that runs from an Android phone. It reads the engine over
 | Widgets | Your board, and a library to browse by category with a live preview before adding |
 | Tuner | Seven engines, synthesized with no recordings, with an animated cutaway and a car you can customize |
 | Car | Adapter setup, trouble codes in plain English, emissions readiness, live data graphs, trip history with CSV export |
+| Voice | Car commands, plus a switch for who answers everything else: the head unit, Claude, Grok or Muse. It opens the app you have, so no API keys |
 | Apps | Every app on the phone, with search, pins and recents |
 
 ## The API widget library
@@ -75,6 +76,7 @@ Android apps and music ◀──▶ phone helper ─────┘
 - **`app/www/js/catalog.js`**: the widget catalog, with the second half in `more.js`. Adding a source is one entry: address, refresh time, and how to read the reply.
 - **`app/www/js/widgets.js`**: fetching with retries, caching, offline fallback, the board and the library.
 - **`app/www/js/dsp.js`**: engine sound. Each cylinder fires at its crank angle into its bank's exhaust pipe model, inside an AudioWorklet.
+- **`app/www/js/agents.js`**: works out which AI app a question is for and hands it over.
 - **`app/helper.py`**: runs in Termux on the phone. It listens only on the phone itself, rejects requests from other websites, fetches only from the sources in its list, and blocks OBD commands that clear or control anything.
 
 No build step and no tracking. Keys you enter stay in your browser. Location is off until you turn it on, and coordinates go only to the sources that need them.
@@ -90,11 +92,12 @@ python3 cobalt/tests/test_helper.py
 |---|---|
 | Decoding, fuel use, gear estimate, codes, readiness, VIN | 13 automated tests |
 | Engine sound: firing frequency for all seven engines, levels, V8 burble | 9 automated tests |
-| Phone helper: apps, music, security rules, WiFi adapter | 9 automated tests with a stand-in phone |
+| Phone helper: apps, music, security rules, WiFi adapter | 10 automated tests with a stand-in phone |
 | Key-free web sources | 89 of 96 answered in one run from the published page on December 31, 2026. Of the 7 misses, 5 were busy or down services, and 2 were faults since fixed. Rerun it in Settings, or open `tests/check.html`. VIN lookup uses the same NHTSA service family but wasn't run live |
 | Map, search and routing | Checked in desktop Chrome from the published page |
 | Widgets that need the phone install: fuel prices, traffic cameras, hurricanes, planes overhead, hockey, xkcd, top charts | These sources block web pages, so they go through the phone helper. Not yet confirmed on a phone |
 | Library | 2 automated tests: every widget is complete, and every address is on the helper's list |
+| Handing questions to Claude, Grok and Muse | Phrases and web links checked in a browser, and the phone handoff with a stand-in phone. Not yet confirmed with the real apps |
 | Real phone, real adapter, real car | Not tested yet |
 
 Gear and MPG are estimates. The gear uses typical ratios for this car and should be checked on the road.

@@ -16,7 +16,7 @@ export const on = (ev, fn) => { (subs[ev] ||= new Set()).add(fn); return () => s
 export const emit = (ev, d) => subs[ev] && subs[ev].forEach(f => { try { f(d); } catch (e) { console.error(ev, e); } });
 
 export const settings = Object.assign({
-  theme: 'auto', trans: '4A', speak: true, warnCoolant: 230, warnVolt: 12.0, shift: 6000,
+  theme: 'auto', agent: 'hu', trans: '4A', speak: true, warnCoolant: 230, warnVolt: 12.0, shift: 6000,
   car: { make: 'Chevrolet', model: 'Cobalt', year: 2010, disp: 2.2 }
 }, store.get('settings', {}));
 export const saveSettings = () => { store.set('settings', settings); emit('settings', settings); };

@@ -1,6 +1,6 @@
 # Car Head Unit
 
-A 7-inch car dashboard that runs from an Android phone. It reads the engine over OBD-II, puts widgets from free web APIs on screen, plays internet radio, takes voice commands, and runs 15 simulated real engines in sound and 3D.
+A 7-inch car dashboard that runs from an Android phone. It reads the engine over OBD-II, puts widgets from free web APIs on screen, plays internet radio, takes voice commands, and runs 20 simulated real engines in sound and 3D.
 
 **[Try the demo](https://gregcarlson-dev.github.io/cobalt/app/www/)** · [Project page](https://gregcarlson-dev.github.io/cobalt/) · [Release notes](CHANGELOG.md)
 
@@ -14,7 +14,7 @@ A 7-inch car dashboard that runs from an Android phone. It reads the engine over
 | Map | Full in-app navigation with voice, stops, place cards, gas advice and places along the way. 3D buildings and weather radar |
 | Music | Controls what's playing on the phone, plus free internet radio with favorites |
 | Widgets | Your board, and a library to browse by category with a live preview before adding |
-| Tuner | 15 real engines you can hear and see running in 3D, and eleven original vehicles to customize, with drivers and scenery. Rev it, drive it, or follow your own car |
+| Tuner | 20 real engines you can hear and see running in 3D, ten cars and trucks, five motorcycles, or your own 3D model, with drivers, scenery and motion blur. Rev it, drive it, or follow your own car |
 | Car | Adapter setup, trouble codes in plain English, emissions readiness, live data graphs, trip history with CSV export |
 | Voice | Car commands, plus a switch for who answers everything else: the head unit, Claude, Grok or Muse. It opens the app you have, so no API keys |
 | Apps | Every app on the phone, with search, pins and recents |
@@ -76,8 +76,9 @@ Android apps and music ◀──▶ phone helper ─────┘
 - **`app/www/js/catalog.js`**: the widget catalog, with the second half in `more.js`. Adding a source is one entry: address, refresh time, and how to read the reply.
 - **`app/www/js/widgets.js`**: fetching with retries, caching, offline fallback, the board and the library.
 - **`app/www/js/dsp.js`**: engine sound. Blends loops of the chosen engine by crank angle, rpm and load inside an AudioWorklet. The loops in `snd/` were rendered offline with Engine Sim.
-- **`app/www/js/engine.js`**: the 15 engines, and the rev limiter, gearbox and heat behind them.
-- **`app/www/js/scene3d.js`**: the 3D engine and vehicles, drawn with three.js.
+- **`app/www/js/engine.js`**: the engines, and the rev limiter, gearbox and heat behind them.
+- **`app/www/js/scene3d.js`**: the 3D engine and vehicles, drawn with three.js. `speed.js` adds per-pixel motion blur, `bikes.js` the motorcycles, and `own.js` loads your own model.
+- **`app/www/js/guard.js`**: the watchdog. It restarts any part that stops and restores the session after a crash.
 - **`app/www/js/agents.js`**: works out which AI app a question is for and hands it over.
 - **`app/helper.py`**: runs in Termux on the phone. It listens only on the phone itself, rejects requests from other websites, fetches only from the sources in its list, and blocks OBD commands that clear or control anything.
 
@@ -94,6 +95,7 @@ python3 cobalt/tests/test_helper.py
 |---|---|
 | Decoding, fuel use, gear estimate, codes, readiness, VIN | 13 automated tests |
 | Engine sound and drivetrain: pitch, levels, rev limiter, shifting | Automated tests |
+| Self-repair: lost audio, lost graphics, frozen screen, dropped adapter, crash and resume | Forced failures in a desktop browser. Not yet tested on a phone |
 | Phone helper: apps, music, security rules, WiFi adapter | 10 automated tests with a stand-in phone |
 | Key-free web sources | 89 of 96 answered in one run from the published page on December 31, 2026. Of the 7 misses, 5 were busy or down services, and 2 were faults since fixed. Rerun it in Settings, or open `tests/check.html`. VIN lookup uses the same NHTSA service family but wasn't run live |
 | Map, search and routing | Checked in desktop Chrome from the published page |
@@ -106,7 +108,7 @@ Gear and MPG are estimates. The gear uses typical ratios for this car and should
 
 ## Phone setup
 
-1. Install [Termux](https://f-droid.org/packages/com.termux/) and [Termux:API](https://f-droid.org/packages/com.termux.api/) from F-Droid.
+1. Install [Termux](https://f-droid.org/packages/com.termux/) and [Termux:API](https://f-droid.org/packages/com.termux.api/) from F-Droid. Add [Termux:Boot](https://f-droid.org/packages/com.termux.boot/) and open it once if you want the head unit to start with the phone.
 2. Open Termux and paste this. Run it again any time to update.
 
 ```

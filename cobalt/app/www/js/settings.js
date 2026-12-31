@@ -1,4 +1,6 @@
 import { $, $$, esc, settings, saveSettings, loc, startGps, stopGps, toast, helper, store, voices, natural, say } from './core.js';
+import { history } from './guard.js';
+const when = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 import { TRANS } from './obd.js'; import { showAgent } from './agents.js'; import { selfTest } from './widgets.js'; import { TOTAL } from './catalog.js';
 export function openSettings() {
   const s = settings, sel = (k, o) => `<select data-k="${k}">${Object.entries(o).map(([v, t]) => `<option value="${v}" ${String(s[k]) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`, num = (k, a, b, st) => `<input type="number" data-k="${k}" value="${s[k]}" min="${a}" max="${b}" step="${st}">`, row = (t, d, c) => `<label class="set"><div>${t}<small>${d}</small></div>${c}</label>`;
@@ -16,6 +18,7 @@ export function openSettings() {
   ${row('Car make', 'Used for recalls, common problems and parts', `<input data-c="make" value="${esc(s.car.make)}">`)}${row('Car model', '', `<input data-c="model" value="${esc(s.car.model)}">`)}${row('Car year', '', `<input data-c="year" inputmode="numeric" value="${s.car.year}">`)}${row('Engine size', 'Liters, used for the fuel estimate', `<input data-c="disp" inputmode="decimal" value="${s.car.disp}">`)}
   <div class="set"><div>Saved API keys<small>Keys are kept only in this browser</small></div><button class="btn" id="kx">Delete keys</button></div>
   <div class="set"><div>Check all sources<small>Calls every key-free API once and shows which ones answered</small></div><button class="btn" id="chk">Run check</button></div><div id="chkr"></div>
+  <details class="mend"><summary>Self-repair log<small>${history().length ? 'Last: ' + esc(history()[0].t) + ', ' + when(history()[0].at) : 'Nothing has needed fixing'}</small></summary>${history().map(l => `<div class="row"><span><b>${esc(l.t)}${l.n ? ' (' + l.n + ' times)' : ''}</b><small>${esc(l.d)}</small></span><em>${when(l.at)}</em></div>`).join('')}</details>
   <p class="credit" style="padding:1rem 0">${TOTAL} widgets. Phone helper: ${helper.on ? 'running' + (helper.adb ? ', app control connected' : ', app control not paired') : 'not running'}. Maps © OpenStreetMap contributors, tiles by OpenFreeMap.</p></div>`;
 }
 function tryVoice() { const hi = () => say('Hi, I’m your head unit. This is how I sound.', true), st = t => { const e = $('#vst'); if (e) e.textContent = t; }; if (settings.voice !== 'natural') return hi(); st('Downloading'); natural(p => { if (p === 'ready') { st('Ready. Runs on this device, with no internet needed'); hi(); } else if (p instanceof Error) { st('It couldn’t load: ' + p.message); settings.voice = 'best'; saveSettings(); } else if (p) st(`Downloading, ${Math.round(p * 100)}%`); }); }

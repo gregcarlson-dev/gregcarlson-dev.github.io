@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Cobalt Head Unit 1.9.0: one-time phone setup. Run it again any time to update.
+# Cobalt Head Unit 2.0.0: one-time phone setup. Run it again any time to update.
 # Paste in Termux:   bash <(curl -fsSL https://gregcarlson-dev.github.io/cobalt/setup.sh)
 set -u
 BASE="${COBALT_BASE:-https://gregcarlson-dev.github.io/cobalt/app}"
@@ -31,9 +31,16 @@ ok "Files installed"
 cat > "$D/start.sh" <<'S'
 #!/data/data/com.termux/files/usr/bin/bash
 termux-wake-lock 2>/dev/null
-pgrep -f "cobalt/helper.py" >/dev/null || nohup python "$HOME/cobalt/helper.py" >"$HOME/cobalt/helper.log" 2>&1 &
+pgrep -f "cobalt/run.sh" >/dev/null || nohup bash "$HOME/cobalt/run.sh" >/dev/null 2>&1 &
 sleep 1; termux-open-url "http://127.0.0.1:8080/" 2>/dev/null
 S
+cat > "$D/run.sh" <<'R'
+#!/data/data/com.termux/files/usr/bin/bash
+# Keeps the helper running: if it ever stops, start it again.
+while true; do tail -c 50000 "$HOME/cobalt/helper.log" > "$HOME/cobalt/helper.tmp" 2>/dev/null; mv "$HOME/cobalt/helper.tmp" "$HOME/cobalt/helper.log" 2>/dev/null; python "$HOME/cobalt/helper.py" >>"$HOME/cobalt/helper.log" 2>&1; sleep 3; done
+R
+# With the free Termux:Boot app installed, the head unit also starts by itself when the phone turns on.
+mkdir -p "$HOME/.termux/boot"; printf '#!/data/data/com.termux/files/usr/bin/bash\nsleep 15; exec "$HOME/cobalt/start.sh"\n' > "$HOME/.termux/boot/cobalt.sh"
 cat > "$D/pair.sh" <<'P'
 #!/data/data/com.termux/files/usr/bin/bash
 echo; echo "This lets the Apps and Music screens control this phone. Nothing leaves the phone."
@@ -47,9 +54,9 @@ read -rp "Port (the number after the colon): " CP </dev/tty
 adb connect "127.0.0.1:$CP" | grep -q connected || { echo "Connect failed. Check the port."; exit 1; }
 echo "Paired."
 P
-chmod +x "$D/start.sh" "$D/pair.sh"; touch "$HOME/.bashrc"
+chmod +x "$D/start.sh" "$D/run.sh" "$D/pair.sh" "$HOME/.termux/boot/cobalt.sh"; touch "$HOME/.bashrc"
 grep -q "cobalt/start.sh" "$HOME/.bashrc" || echo '[ -x ~/cobalt/start.sh ] && ~/cobalt/start.sh' >> "$HOME/.bashrc"
-pkill -f "cobalt/helper.py" 2>/dev/null; pkill -f "http.server 8080" 2>/dev/null; sleep 1
+pkill -f "cobalt/run.sh" 2>/dev/null; pkill -f "cobalt/helper.py" 2>/dev/null; pkill -f "http.server 8080" 2>/dev/null; sleep 1
 
 say "3/4  App and music control (optional)"
 if adb devices 2>/dev/null | grep -q "device$"; then ok "Already paired"

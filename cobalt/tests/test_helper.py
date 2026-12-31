@@ -70,6 +70,12 @@ class T(unittest.TestCase):
     def test_every_catalog_source_is_allowed(self):
         src = (APP / 'helper.py').read_text(); js = ''.join((APP / f'www/js/{n}.js').read_text() for n in ('catalog', 'more'))
         for h in set(re.findall(r"c\.get\([`'(]*https://([a-z0-9.\-]+)", js)): self.assertIn(f"'{h}'", src, h)
+    def test_crashed_screen_is_noticed(self):
+        sys.path.insert(0, str(APP)); import helper as h; now = 1e6
+        h.beat({'s': 'here'}); h.BEAT['t'] = now; self.assertFalse(h.crashed(now + 30, 5)); self.assertTrue(h.crashed(now + 50, 5))
+        self.assertFalse(h.crashed(now + 500, 400)); self.assertEqual(h.BEAT['t'], now + 500)  # the phone was asleep
+        h.beat({'s': 'away'}); h.BEAT['t'] = now; self.assertFalse(h.crashed(now + 500, 5))  # you left the page
+        h.beat({'s': 'here'}); h.BEAT['t'] = now; h.TRIES[:] = [now, now, now]; self.assertFalse(h.crashed(now + 60, 5)); h.TRIES.clear(); self.assertEqual(self.rq('/api/beat', {'s': 'here'})[0], 200)
     def test_file_list_is_complete(self):
         l = set((APP / 'files.txt').read_text().split()); have = {'helper.py'} | {str(p.relative_to(APP)) for p in (APP / 'www').rglob('*') if p.is_file() and p.name != 'package.json'}; self.assertEqual(l, have)
 if __name__ == '__main__': unittest.main()

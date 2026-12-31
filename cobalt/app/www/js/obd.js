@@ -93,9 +93,9 @@ class Stream {
   send(cmd, ms = 3000) { this.buf = ''; return new Promise((ok, no) => { this.wait = { ok, t: setTimeout(() => { this.wait = null; no(new Error('The adapter stopped answering.')); }, ms) }; Promise.resolve(this.write(cmd + '\r')).catch(e => { clearTimeout(this.wait?.t); this.wait = null; no(e); }); }); }
 }
 export class SerialLink extends Stream { // Bluetooth Classic (paired) on Android/desktop Chrome, or USB on a computer
-  name = 'Bluetooth / USB';
+  name = 'Bluetooth / USB'; kind = 'serial'; constructor(known) { super(); this.known = known; }
   async open() {
-    this.port = await navigator.serial.requestPort(); await this.port.open({ baudRate: 38400 });
+    this.port = this.known ? (await navigator.serial.getPorts())[0] : await navigator.serial.requestPort(); if (!this.port) throw new Error('The adapter isn’t in range.'); if (this.port.readable) await this.port.close().catch(() => {}); await this.port.open({ baudRate: 38400 });
     this.w = this.port.writable.getWriter(); this.r = this.port.readable.getReader(); const d = new TextDecoder();
     (async () => { try { for (;;) { const { value, done } = await this.r.read(); if (done) break; this.feed(d.decode(value, { stream: true })); } } catch {} this.onclose?.(); })();
   }
@@ -104,9 +104,9 @@ export class SerialLink extends Stream { // Bluetooth Classic (paired) on Androi
 }
 const BLE = [[0xfff0, 0xfff1, 0xfff2], [0xffe0, 0xffe1, 0xffe1], [0x18f0, 0x2af0, 0x2af1], ['e7810a71-73ae-499d-8c15-faa9aef0c3f2', 'bef8d6c9-9c21-4c9e-b632-bd58c1009f9f', 'bef8d6c9-9c21-4c9e-b632-bd58c1009f9f']];
 export class BleLink extends Stream { // Bluetooth LE adapters
-  name = 'Bluetooth LE';
+  name = 'Bluetooth LE'; kind = 'ble'; constructor(known) { super(); this.known = known; }
   async open() {
-    this.dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BLE.map(b => b[0]) });
+    if (this.known === true) this.known = (await navigator.bluetooth.getDevices?.() || [])[0]; else if (!this.known) this.known = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BLE.map(b => b[0]) }); this.dev = this.known; if (!this.dev) throw new Error('The adapter isn’t in range.');
     this.dev.addEventListener('gattserverdisconnected', () => this.onclose?.());
     const g = await this.dev.gatt.connect(); let rx;
     for (const [s, n, w] of BLE) try { const sv = await g.getPrimaryService(s); rx = await sv.getCharacteristic(n); this.tx = await sv.getCharacteristic(w); break; } catch { rx = null; }
@@ -117,7 +117,7 @@ export class BleLink extends Stream { // Bluetooth LE adapters
   async close() { try { this.dev.gatt.disconnect(); } catch {} }
 }
 export class WifiLink { // WiFi adapters, bridged by the helper running on the phone
-  name = 'WiFi';
+  name = 'WiFi'; kind = 'wifi';
   constructor(api, host = '192.168.0.10', port = 35000) { Object.assign(this, { api, host, port }); }
   open() { return this.api('elm/open', { method: 'POST', body: JSON.stringify({ host: this.host, port: this.port }) }); }
   async send(cmd, ms = 3000) { return (await this.api('elm/send', { method: 'POST', body: JSON.stringify({ cmd, ms }) })).raw; }

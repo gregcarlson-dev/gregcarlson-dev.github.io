@@ -71,6 +71,8 @@ async function card(p, again) { // preview before you commit to it
 const T = { pts: [], routes: [], raw: [], sel: 0 }; let asking = 0; const rt = () => T.routes[T.sel];
 const keepTrip = on => on ? store.set('trip', { pts: T.pts.map(({ lat, lon, name, s }) => ({ lat, lon, name, s })), t: Date.now() }) : store.del('trip');
 export async function route(p) { await openMap(); T.pts = [{ ...p, name: p.name || 'Destination' }]; recent = [T.pts[0], ...recent.filter(x => miles(x.lat, x.lon, p.lat, p.lon) > .03)].slice(0, 8).map(({ lat, lon, name, s }) => ({ lat, lon, name, s })); store.set('places', recent); await plan(); }
+export const navigating = () => mode === 'drive' && !sim;
+export async function carryOn() { const t = store.get('trip'); if (!t?.pts?.length || loc.demo) return; await openMap(); T.pts = t.pts; await plan(); if (rt()) drive(); } // after a restart mid-trip
 async function plan() { // the review screen: stops, choices, then Start
   const n = ++asking; if (mode === 'drive') endDrive(true); mode = 'review'; setFollow(false); review('Finding the best route'); pin(T.pts, false);
   try { const p = here(), r = (await get(N.url([p, ...T.pts], true), { ms: 20000 })).routes; if (n !== asking) return; if (!r?.length) throw new Error('No road route found.'); T.routes = r.map(N.build); T.sel = 0; review(); line(); fitTrip(); keepTrip(true); } catch (e) { if (n === asking) { T.routes = []; line(); review(e.message); } }

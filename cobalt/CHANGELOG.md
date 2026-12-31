@@ -1,5 +1,24 @@
 # Release notes
 
+## Version 2.0
+*December 31, 2026*
+
+**New**
+- **A sense of speed** in the Tuner, growing with how fast you go: motion blur on the road and scenery, wheels that smear into discs, streaks of air, a camera that widens and shakes, roadside posts and wind noise. A phone that can't keep up drops the blur by itself.
+- **Five motorcycles:** Iron Pony cruiser, Longhorn chopper, Stub bobber, Coal Hauler bagger and Grand Lodge touring bike. All original designs.
+- **Five more motorcycle engines:** Harley 114, Honda Gold Wing 1800 flat six, Triumph 1200 parallel twin, Ducati 90° twin and a Honda 520 single. Motorcycle engines now have their own group.
+- **Add your own 3D vehicle.** Load any .glb model from your device. It finds the wheels, then gives them the same spin, blur and scenery. The file stays on your device.
+- **Self-repair.** The head unit checks itself every second and restarts whatever stopped: engine sound, the 3D view, screen updates, location or the adapter. After a crash it reopens and picks up the same screen, engine, station and trip. Settings has a log of what it fixed.
+- **Automatic adapter connection.** Connect once, and it reconnects at every start and after any drop.
+- The phone helper restarts itself, reopens the head unit if the browser crashes, and starts with the phone if the free Termux:Boot app is installed.
+
+**Fixed**
+- Changing engines during a backfire or while cranking could silence the engine sound until a reload.
+- Leaving the Tuner and coming back could leave the engine silent.
+- Tires cut into the bodywork on seven vehicles. Every wheel opening now fits its tire at every ride height, and the suspension stops before they touch.
+- Hats and elbows no longer poke through roofs and doors.
+- A short loss of GPS, such as a tunnel, no longer turns location off.
+
 ## Version 1.9
 *December 31, 2026*
 

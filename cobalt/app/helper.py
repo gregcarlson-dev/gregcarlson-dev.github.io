@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cobalt Head Unit phone helper (runs in Termux). Version 1.9.0
+"""Cobalt Head Unit phone helper (runs in Termux). Version 2.0.0
 
 Serves the dashboard at http://127.0.0.1:8080 and gives it the few things a web page can't do alone:
 list and open apps, control phone music, reach WiFi OBD adapters, and fetch the API sources that block web pages.
@@ -13,7 +13,7 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-VERSION = '1.9.0'
+VERSION = '2.0.0'
 HOME = os.environ.get('COBALT_HOME', os.path.expanduser('~/cobalt')); WWW = os.path.join(HOME, 'www')
 PORT = int(os.environ.get('COBALT_PORT', '8080')); HOSTS = {f'127.0.0.1:{PORT}', f'localhost:{PORT}'}
 ALLOW = {'aa.usno.navy.mil', 'api-v2.hearthis.at', 'api-web.nhle.com', 'api.adsb.lol', 'api.adviceslip.com', 'api.alternative.me', 'api.bls.gov', 'api.chess.com', 'api.citybik.es', 'api.datamuse.com', 'api.dictionaryapi.dev', 'api.fda.gov', 'api.fiscaldata.treasury.gov', 'api.github.com', 'api.gold-api.com', 'api.jolpi.ca', 'api.nobelprize.org', 'api.scryfall.com', 'api.sunrisesunset.io', 'api.thecatapi.com', 'api.tidesandcurrents.noaa.gov', 'api.tvmaze.com', 'api.zippopotam.us', 'bible-api.com', 'catfact.ninja', 'commons.wikimedia.org', 'corporatebs-generator.sameerkumar.website', 'corquaid.github.io', 'dev.to', 'developer.nlr.gov', 'developer.nps.gov', 'dog.ceo', 'en.wikivoyage.org', 'game.dientuductho.com', 'images-api.nasa.gov', 'ipwho.is', 'itunes.apple.com', 'livetrafficcam.com', 'macrostrat.org', 'marine-api.open-meteo.com', 'mempool.space', 'oilandmiles.com', 'open.er-api.com', 'openaccess-api.clevelandart.org', 'openlibrary.org', 'paleobiodb.org', 'randomfox.ca', 'rss.applemarketingtools.com', 'services3.arcgis.com', 'sportscore.com', 'statsapi.mlb.com', 'uselessfacts.jsph.pl', 'v2.jokeapi.dev', 'www.cheapshark.com', 'www.federalregister.gov', 'www.fema.gov', 'www.gamerpower.com', 'www.hebcal.com', 'www.nhc.noaa.gov', 'www.refugerestrooms.org', 'www.saferproducts.gov', 'www.themealdb.com', 'www.thesportsdb.com', 'xkcd.com', 'yesno.wtf',
@@ -236,6 +236,34 @@ def elm_close(_=None):
     return {'ok': True}
 
 
+# ---------- bring the screen back if the browser crashes ----------
+BEAT = {'s': '', 't': 0.0}; TRIES = []
+
+
+def beat(d): BEAT.update(s='here' if d.get('s') == 'here' else 'away', t=time.time()); return {'ok': True}
+
+
+def crashed(now, gap):  # the page checks in every 10 seconds while it's on screen, and says so when you leave it
+    if gap > 20: BEAT['t'] = now; return False  # the phone itself was asleep
+    TRIES[:] = [t for t in TRIES if now - t < 600]
+    return BEAT['s'] == 'here' and now - BEAT['t'] > 45 and len(TRIES) < 3
+
+
+def reopen():
+    url = f'http://127.0.0.1:{PORT}/'
+    try: d = device()
+    except Exception: d = None
+    if d: run(['adb', '-s', d, 'shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', url], 15)
+    else: run(['termux-open-url', url], 15)
+
+
+def lookout():
+    last = time.time()
+    while True:
+        time.sleep(5); now = time.time(); gap, last = now - last, now
+        if crashed(now, gap): TRIES.append(now); BEAT['t'] = now; print('screen stopped answering, reopening it', file=sys.stderr); reopen()
+
+
 class H(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml'}
     def __init__(self, *a, **k): super().__init__(*a, directory=WWW, **k)
@@ -267,9 +295,10 @@ class H(SimpleHTTPRequestHandler):
     def do_POST(self):
         try: d = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length', 0)), 20000)) or b'{}'); assert isinstance(d, dict)
         except Exception: return self.out(400, {'error': 'Bad request.'})
-        fn = {'/api/launch': lambda: launch(d.get('pkg')), '/api/ask': lambda: ask(d), '/api/media': lambda: media_key(d.get('key')), '/api/ebay': lambda: ebay(d), '/api/elm/open': lambda: elm_open(d), '/api/elm/send': lambda: elm_send(d), '/api/elm/close': elm_close}.get(self.path)
+        fn = {'/api/launch': lambda: launch(d.get('pkg')), '/api/ask': lambda: ask(d), '/api/media': lambda: media_key(d.get('key')), '/api/ebay': lambda: ebay(d), '/api/elm/open': lambda: elm_open(d), '/api/elm/send': lambda: elm_send(d), '/api/elm/close': elm_close, '/api/beat': lambda: beat(d)}.get(self.path)
         self.handle_api(fn) if fn else self.out(404, {'error': 'Not found.'})
 
 
 if __name__ == '__main__':
+    threading.Thread(target=lookout, daemon=True).start()
     ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()

@@ -6,10 +6,15 @@ const CODES = { P0101: 'Air flow sensor reading is off', P0106: 'Manifold pressu
 const what = c => CODES[c] || ({ P03: 'Ignition or misfire fault', P04: 'Emissions system fault', P05: 'Speed or idle control fault', P07: 'Transmission fault' }[c.slice(0, 3)]) || { P: 'Engine or transmission fault', C: 'Chassis fault, such as brakes or steering', B: 'Body fault, such as airbags or locks', U: 'A computer in the car lost contact' }[c[0]];
 let tab = 'connect', scan = store.get('scan'), hist = {}; export const trips = () => store.get('trips', []);
 const set = (state, text) => { link.state = state; link.text = text; const e = $('#link'); e.className = { on: 'on', sim: 'sim', wait: 'wait' }[state] || ''; $('span', e).textContent = text; if (tab === 'connect' && !$('#v-car').hidden) draw(); emit('link', link); };
-async function start(l, sim) {
-  if (link.obd) await stop(true); set('wait', 'Connecting'); Object.keys(live.obd).forEach(k => delete live.obd[k]);
-  const o = new Obd(l, { status: t => link.state === 'wait' && set('wait', t), data: s => { Object.assign(live.obd, s, { t: performance.now() }); emit('obd', live.obd); }, lost: e => { link.obd = null; set('off', 'Connection lost'); toast(e?.message || 'The adapter disconnected.', true); } });
-  try { await o.connect(); link.obd = o; link.sim = sim ? l : null; set(sim ? 'sim' : 'on', sim ? 'Demo drive' : 'Car connected'); o.poll(); } catch (e) { set('off', 'Not connected'); if (e.name !== 'NotFoundError') toast(e.message, true); }
+// Once an adapter has worked, keep it connected: try again after a drop, and at every start, until Disconnect is tapped.
+let want = null, tryT, tries = 0, dev = null;
+const again = () => ({ serial: () => 'serial' in navigator && new SerialLink(true), ble: () => 'bluetooth' in navigator && new BleLink(dev || true), wifi: () => { const [h, p] = (store.get('wifi') || '').split(':'); return h && new WifiLink(api, h, +p || 35000); } })[want]?.();
+function retry(now) { clearTimeout(tryT); if (!want) return; const s = now ? 0 : [2, 4, 8, 15, 30][Math.min(tries++, 4)]; tryT = setTimeout(() => { if (!want || link.obd && link.state === 'on' || link.state === 'wait') return; const l = again(); l && start(l, false, true); }, s * 1000); }
+export const autoConnect = () => { want = store.get('adapter'); if (want) retry(true); return !!want; };
+async function start(l, sim, auto) {
+  clearTimeout(tryT); if (sim && !auto) want = null; if (link.obd) await stop(true); set('wait', 'Connecting'); Object.keys(live.obd).forEach(k => delete live.obd[k]);
+  const o = new Obd(l, { status: t => link.state === 'wait' && set('wait', t), data: s => { Object.assign(live.obd, s, { t: performance.now() }); emit('obd', live.obd); }, lost: async e => { link.obd = null; l.close?.()?.catch?.(() => {}); set('off', want ? 'Reconnecting' : 'Connection lost'); if (want) { tries = 0; emit('mended', 'Adapter dropped, reconnecting'); retry(); } else toast(e?.message || 'The adapter disconnected.', true); } });
+  try { await o.connect(); link.obd = o; link.sim = sim ? l : null; set(sim ? 'sim' : 'on', sim ? 'Demo drive' : 'Car connected'); if (!sim) { want = l.kind; dev = l.dev || dev; tries = 0; store.set('adapter', want); } o.poll(); } catch (e) { l.close?.()?.catch?.(() => {}); set('off', want ? 'Looking for the adapter' : 'Not connected'); if (!auto && e.name !== 'NotFoundError') toast(e.message, true); if (auto) retry(); }
 }
 export const demo = () => start(new SimLink(), true);
 export async function stop(q) { const o = link.obd; link.obd = null; link.sim = null; if (o) await o.close().catch(() => {}); Object.keys(live.obd).forEach(k => delete live.obd[k]); if (!q) set('off', 'Not connected'); }
@@ -29,7 +34,7 @@ export const openCar = t => { if (t) tab = t; draw(); };
 export function initCar() {
   setInterval(() => { const e = $('#hz'); if (e && link.obd) e.textContent = link.obd.hz.toFixed(0) + ' updates a second.'; }, 1000);
   $('#v-car').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t) { tab = b.dataset.t; return draw(); } const c = b.dataset.c;
-    if (c === 'serial') start(new SerialLink()); if (c === 'ble') start(new BleLink()); if (c === 'demo') demo(); if (c === 'stop') stop(); if (c === 'scan') runScan();
+    if (c === 'serial') start(new SerialLink()); if (c === 'ble') start(new BleLink()); if (c === 'demo') demo(); if (c === 'stop') { want = null; clearTimeout(tryT); store.del('adapter'); stop(); } if (c === 'scan') runScan();
     if (c === 'wifi') { const [h, p] = $('#wh').value.trim().split(':'); store.set('wifi', $('#wh').value.trim()); start(new WifiLink(api, h, +p || 35000)); }
     if (c === 'csv') { const rows = [['start', 'miles', 'minutes', 'gallons', 'mpg', 'top_mph', 'zero_to_60_s', 'demo'], ...trips().map(t => [new Date(t.t).toISOString(), t.mi.toFixed(2), (t.sec / 60).toFixed(1), t.gal.toFixed(3), t.gal > .005 ? (t.mi / t.gal).toFixed(1) : '', Math.round(t.max), t.z60?.toFixed(2) || '', !!t.sim])].map(r => r.join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows], { type: 'text/csv' })); a.download = 'trips.csv'; a.click(); }
     if (c === 'wipe') { if (b.dataset.sure) { store.del('trips'); draw(); } else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; } } });

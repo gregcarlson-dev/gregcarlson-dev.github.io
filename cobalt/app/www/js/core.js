@@ -51,9 +51,14 @@ export function startGps() {
       Object.assign(loc, { lat: c.latitude, lon: c.longitude, acc: c.accuracy, heading: c.heading, gpsMph: c.speed == null ? null : c.speed * 2.23694, alt: c.altitude, name: '', demo: false, t: Date.now() });
       store.set('gps', true); store.set('loc', { lat: loc.lat, lon: loc.lon, demo: false });
       emit('loc', loc); if (first) emit('place', loc); ok(loc);
-    }, e => { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; no(new Error(e.code === 1 ? 'Location is blocked. Allow it in the browser’s site settings.' : 'No location fix yet. Try again outside.')); },
+    }, e => { if (e.code === 1) { navigator.geolocation.clearWatch(watch); watch = null; } no(new Error(e.code === 1 ? 'Location is blocked. Allow it in the browser’s site settings.' : 'No location fix yet. Try again outside.')); },
     { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
   });
+}
+// Called now and then: starts location again if it was on and has gone quiet
+export async function healGps() {
+  if (!store.get('gps') || document.hidden || !navigator.geolocation || (watch != null && Date.now() - (loc.t || 0) < 9e4)) return; if ((await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null))?.state !== 'granted') return;
+  const was = watch != null && loc.t; if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; startGps().catch(() => {}); return was ? 'Location restarted' : null;
 }
 export function stopGps() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; store.set('gps', false); store.del('loc'); Object.assign(loc, DEMO, { heading: null, gpsMph: null }); emit('loc', loc); emit('place', loc); }
 

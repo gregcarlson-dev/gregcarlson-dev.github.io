@@ -12,10 +12,11 @@ export const info = () => { const t = cur ? meta.title : phone?.title; return { 
 // ---- playing ----
 // A stream that drops is retried twice. If it stays down, the next station in the same category takes over.
 let tok = 0, tries = 0, skips = 0, timer, steady, pausedAt = 0; const bad = new Set();
+export const onAir = () => cur && !au?.paused ? { ...cur } : null;
 export function playStation(s, q) { const has = l => l?.some(x => x.url === s.url); if (q?.length) { queue = q; qtag = ''; } else if (has(list)) { queue = list; qtag = tag; } else if (!has(queue)) queue = [s]; skips = 0; bad.clear(); start(s); }
 function start(s, again) {
   const t = ++tok; clearTimeout(timer); clearTimeout(steady); if (!au) player(); cur = s; hidden = false; if (!again) { tries = 0; meta = {}; } state = again ? 'Reconnecting' : 'Connecting'; au.src = s.url; paint(); if (!again) session();
-  watch(15000); au.play().catch(e => { if (t !== tok) return; if (e.name === 'NotAllowedError') { clearTimeout(timer); state = 'Tap play to start'; paint(); } else if (e.name !== 'AbortError') failed(t); });
+  watch(15000); au.play().catch(e => { if (t !== tok) return; if (e.name === 'NotAllowedError') { clearTimeout(timer); state = 'Tap play to start'; paint(); addEventListener('pointerup', () => t === tok && start(s, true), { once: true }); } else if (e.name !== 'AbortError') failed(t); });
 }
 const watch = ms => { const t = tok; clearTimeout(timer); timer = setTimeout(() => failed(t), ms); };
 function player() {

@@ -17,6 +17,11 @@ export const ENGINES = {
   f412: { name: 'Ferrari 412 T2 V12', car: '1995 Formula 1', kind: 'V12', bank: [-37.5, 37.5], fire: seq([1, 7, 5, 11, 3, 9, 6, 12, 2, 8, 4, 10]), idle: 3000, red: 17000, hp: 700, kg: 600, fly: 2.8, gears: [2.8, 2.15, 1.75, 1.47, 1.27, 1.12], fd: 6.8 },
   merlin: { name: 'Rolls-Royce Merlin', car: 'P-51 Mustang fighter', kind: 'V12', bank: [-30, 30], fire: seq([1, 12, 5, 8, 3, 10, 6, 7, 2, 11, 4, 9]), idle: 500, red: 3000, hp: 1490, kg: 4200, fly: .42, gears: [3.2, 2.1, 1.4, 1], fd: 1.6 },
   harley: { name: 'Harley Shovelhead', car: 'Motorcycle', kind: 'V-twin', bank: [-22.5, 22.5], push: 1, fire: [0, 315], idle: 800, red: 5200, hp: 65, kg: 390, fly: .8, gears: [3, 1.85, 1.23, 1], fd: 3.7 },
+  evo: { name: 'Harley 114 big twin', car: 'Motorcycle', kind: 'V-twin', bank: [-22.5, 22.5], push: 1, fire: [0, 315], idle: 850, red: 5600, hp: 94, kg: 390, fly: .95, gears: [3.34, 2.3, 1.72, 1.41, 1.18, 1], fd: 3.2 },
+  flat6: { name: 'Honda Gold Wing 1800', car: 'Motorcycle', kind: 'Flat 6', bank: [-90, 90], fire: seq([1, 4, 5, 2, 3, 6]), idle: 750, red: 6400, hp: 125, kg: 470, fly: 1.1, gears: [2.6, 1.7, 1.23, .96, .78], fd: 3.9 },
+  ptwin: { name: 'Triumph 1200 twin', car: 'Motorcycle', kind: 'Parallel twin', bank: [0], fire: [0, 270], idle: 1000, red: 7800, hp: 100, kg: 310, fly: 1.4, gears: [2.58, 1.77, 1.35, 1.08, .92, .8], fd: 4.4 },
+  ltwin: { name: 'Ducati 90° twin', car: 'Motorcycle', kind: 'V-twin', bank: [-45, 45], fire: [0, 270], idle: 1200, red: 9800, hp: 160, kg: 270, fly: 1.9, gears: [2.47, 1.76, 1.35, 1.09, .96, .84], fd: 5 },
+  single: { name: 'Honda 520 single', car: 'Motorcycle', kind: 'Single', bank: [0], fire: [0], idle: 1300, red: 7500, hp: 45, kg: 210, fly: 1.7, gears: [2.8, 1.9, 1.45, 1.17, .98], fd: 5.6 },
   busa: { name: 'Suzuki Hayabusa', car: 'Motorcycle', kind: 'Inline 4', bank: [0], fire: seq([1, 2, 4, 3]), idle: 1200, red: 11000, hp: 190, kg: 340, fly: 2, gears: [2.62, 1.94, 1.53, 1.29, 1.14, 1.04], fd: 4.6 }
 };
 export const cyl = E => E.fire.length;

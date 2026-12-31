@@ -1,5 +1,5 @@
 // The rev counter band and the Drive screen.
-import { $, esc, settings, on, emit, clamp, put } from './core.js';
+import { $, esc, settings, saveSettings, on, emit, clamp, put } from './core.js';
 import { card, inst, slots, showWidget, layout, drive, KINDS, save, board, titleOf, openSheet, closeSheet, addWidget } from './widgets.js'; import { CATALOG, TOTAL, loadMore } from './catalog.js';
 export const disp = { rpm: 0, mph: 0, peak: 0, peakT: 0 };
 let cv, g, W, H, geom, theme = {};
@@ -39,7 +39,7 @@ const VIT = `<div class="vit"><div id="v-cool"><span>Coolant</span><b>–</b></d
 let drawn = '';
 export function paintDrive() {
   const r = $('#v-drive'), l = layout(), n = KINDS[l.kind].n, key = l.kind; r.dataset.kind = l.kind;
-  if (drawn !== key) { drawn = key; r.innerHTML = `<div class="speed"><b id="spd">0</b><div>mph<span id="mpg"></span></div><em id="silly"></em></div>${n ? `<div class="slots n${n}">${[...Array(n)].map((_, i) => `<div class="slot" id="s${i}"></div>`).join('')}</div>` : ''}${VIT}<div class="dots"></div>`; }
+  if (drawn !== key) { drawn = key; r.innerHTML = `<div class="speed" role="button" tabindex="0" aria-label="Change the speedometer style"><canvas id="gauge" aria-hidden="true"></canvas><b id="spd">0</b><div>mph<span id="mpg"></span></div><em id="silly"></em></div>${n ? `<div class="slots n${n}">${[...Array(n)].map((_, i) => `<div class="slot" id="s${i}"></div>`).join('')}</div>` : ''}${VIT}<div class="dots"></div>`; }
   for (let i = 0; i < n; i++) $('#s' + i).innerHTML = slotHtml(i);
   $('.dots', r).innerHTML = drive.list.length > 1 ? drive.list.map((x, i) => `<button data-ly="${i}" class="${i === drive.cur ? 'on' : ''}" aria-label="${esc(x.name)}"></button>`).join('') : '';
 }
@@ -52,10 +52,15 @@ function chooser(n) { // fill one spot: search everything, or reuse a widget you
   draw(); loadMore().then(() => $('#cr') && draw()).catch(() => {}); $('#cq').oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
   $('#sheet').onclick = e => { const m = e.target.closest('[data-w1]'), l = e.target.closest('[data-id]'); if (m) return set(m.dataset.w1); if (l) return set(addWidget(l.dataset.id).i); if (e.target.id === 'sheet' || e.target.closest('[data-s]')) closeSheet(); };
 }
+// ---- speedometer styles ----
+let G = null, gv, gl = ''; const styleNow = () => settings.gauge || 'digital';
+export function gauge(gear, mpg) { const st = styleNow(), r = $('#v-drive'); if (r.dataset.gauge !== st) r.dataset.gauge = st; if (st === 'digital') return; if (!G) { if (G === null) { G = 0; import('./gauges.js').then(m => { G = m; }); } return; } const c = $('#gauge'), d = { mph: disp.mph, rpm: disp.rpm, shift: settings.shift, top: MAX, gear, mpg }, k = [st, Math.round(d.mph * 5), Math.round(d.rpm / 12), gear, mpg, c?.clientWidth, c?.clientHeight, document.documentElement.dataset.theme, document.documentElement.dataset.skin].join(); if (!c || (k === gl && gv === c)) return; gv = c; gl = k; G.drawGauge(c, st, d); }
+on('theme', () => { G && G.recolor(); gl = ''; });
+export async function pickGauge() { const m = await import('./gauges.js'); openSheet(`<h2>Speedometer</h2><div class="gpick">${Object.entries(m.GAUGES).map(([k, t]) => `<button data-gg="${k}" class="${k === styleNow() ? 'on' : ''}">${k === 'digital' ? '<span class="gd">46<small>mph</small></span>' : `<canvas data-k="${k}"></canvas>`}<b>${t}</b></button>`).join('')}</div>`); $('#sheet').querySelectorAll('canvas').forEach(c => m.drawGauge(c, c.dataset.k, { mph: 46, rpm: 2900, shift: settings.shift, top: MAX, gear: '3rd', mpg: '28 mpg' })); $('#sheet').onclick = e => { const b = e.target.closest('[data-gg]'); if (b) { settings.gauge = b.dataset.gg; saveSettings(); gl = ''; return closeSheet(); } if (e.target.id === 'sheet' || e.target.closest('[data-s]')) closeSheet(); }; }
 export function initDrive() {
   const r = $('#v-drive'); paintDrive(); on('board', paintDrive); let x0 = null;
   on('widget', i => slots().forEach((s, n) => { if (s === i && inst(i)) { const e = $(`[data-slot="${n}"]`, r); put(e, card(inst(i), 'd')); } }));
-  r.addEventListener('click', e => { const s = e.target.closest('[data-slot]'), m = e.target.closest('[data-empty]'), d = e.target.closest('[data-ly]'); if (d) return setLayout(+d.dataset.ly); if (m) return chooser(+m.dataset.empty); if (s) { const w = inst(slots()[s.dataset.slot]); if (w) showWidget(w.id, w); } });
+  r.addEventListener('click', e => { const s = e.target.closest('[data-slot]'), m = e.target.closest('[data-empty]'), d = e.target.closest('[data-ly]'); if (d) return setLayout(+d.dataset.ly); if (e.target.closest('.speed')) return pickGauge(); if (m) return chooser(+m.dataset.empty); if (s) { const w = inst(slots()[s.dataset.slot]); if (w) showWidget(w.id, w); } });
   r.addEventListener('pointerdown', e => { x0 = [e.clientX, e.clientY]; }); r.addEventListener('pointerup', e => { if (!x0) return; const dx = e.clientX - x0[0], dy = e.clientY - x0[1]; x0 = null; if (Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy) * 2) setLayout(drive.cur + (dx < 0 ? 1 : -1)); });
 }
 const setv = (id, v, u, warn) => { const e = $('#' + id); if (!e) return; $('b', e).innerHTML = v == null ? '–' : esc(v) + (u ? `<small>${u}</small>` : ''); e.classList.toggle('warn', !!warn); };

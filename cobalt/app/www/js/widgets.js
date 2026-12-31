@@ -101,7 +101,7 @@ export function body(s, size, d) {
   const extra = v.bars && size !== 's' ? bars(v.bars) : n && v.rows?.length ? `<div class="rows">${v.rows.slice(0, n).map(r => rowHtml({ t: r.t, s: size === 'l' ? r.s : '', v: r.v })).join('')}</div>` : '';
   return `<div class="hd">${head}</div>${extra}${size === 'l' && v.bars && v.rows?.length ? `<div class="rows">${v.rows.slice(0, 3).map(r => rowHtml({ t: r.t, v: r.v })).join('')}</div>` : ''}`;
 }
-export const card = (w, size = w.size) => { if (w.id === 'au-player') return hooks.player(size); const d = def(w.id), s = viewOf(w), old = s.v && !d.builtin && Date.now() - s.t > Math.max(d.ttl * 3, 20) * 6e4; return `<header><span>${esc(titleOf(w))}</span>${old ? `<time>${ago(s.t)}</time>` : ''}</header><div class="wb">${body(s, size, d)}</div>`; };
+export const card = (w, size = w.size) => { if (w.id === 'au-player') return hooks.player(size); if (w.id === 'car-engine') return `<div class="engw" data-how="${esc(w.o?.how || 'engine')}"></div>`; const d = def(w.id), s = viewOf(w), old = s.v && !d.builtin && Date.now() - s.t > Math.max(d.ttl * 3, 20) * 6e4; return `<header><span>${esc(titleOf(w))}</span>${old ? `<time>${ago(s.t)}</time>` : ''}</header><div class="wb">${body(s, size, d)}</div>`; };
 
 // ---------- board ----------
 let editing = false, mode = 'board', cat = 'all', find = '', noKey = false;

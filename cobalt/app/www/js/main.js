@@ -1,7 +1,7 @@
 import { $, $$, on, emit, store, settings, loc, findHelper, helper, startGps, sunElevation, say, natural, clock, clamp } from './core.js';
 import { initWidgets, drawBoard, live, hooks, board, viewOf, refreshAll } from './widgets.js';
-import { initTach, initDrive, paintDrive, draw as drawTach, disp, vitals } from './drive.js'; import { go, view, shown, setOpeners, initLayout } from './layout.js';
-import { initTuner, revs, stage, garage, isPlaying } from './tuner.js'; import { openMap, route } from './map.js'; import { initMusic, openMusic, playStation, playerCard } from './music.js';
+import { initTach, initDrive, paintDrive, draw as drawTach, disp, vitals, gauge } from './drive.js'; import { go, view, shown, setOpeners, initLayout } from './layout.js';
+import { initTuner, revs, stage, watched, garage, isPlaying } from './tuner.js'; import { openMap, route } from './map.js'; import { initMusic, openMusic, playStation, playerCard } from './music.js';
 import { initPins } from './pins.js'; import { initApps, openApps } from './apps.js'; import { initCar, openCar, demo, link, trips } from './car.js'; import { initVoice } from './voice.js'; import { initSettings, openSettings } from './settings.js'; import { gear, fuelGph } from './obd.js';
 
 setOpeners({ map: openMap, music: openMusic, apps: openApps, car: a => openCar(a), settings: openSettings, widgets: drawBoard, drive: paintDrive });
@@ -35,8 +35,8 @@ let pt = performance.now(), fr = 0; function frame(n) {
   const dt = Math.min(.1, (n - pt) / 1000); pt = n; const s = live.obd, stale = s.t && n - s.t > 3000, k = 1 - Math.exp(-dt * 11);
   if (link.sim) link.sim.pedal = null; disp.rpm += ((stale ? 0 : s.rpm || 0) - disp.rpm) * k; disp.mph += ((stale ? 0 : s.mph ?? (loc.gpsMph || 0)) - disp.mph) * k; if (disp.rpm < 1) disp.rpm = 0;
   if (disp.rpm > disp.peak || n - disp.peakT > 2500) { disp.peak = disp.rpm; disp.peakT = n; }
-  const ph = revs(disp.rpm, s.load || 0, dt), rev = shown('tuner') && ph.revving; disp.show = rev ? ph.rpm : disp.rpm; if (rev && ph.rpm > disp.peak) { disp.peak = ph.rpm; disp.peakT = n; } drawTach(); if (shown('tuner')) stage(dt, disp.mph);
-  if (++fr % 6 === 0) { const m = Math.round(disp.mph), sp = $('#spd'); if (sp) sp.textContent = m; $('#mspd').textContent = m; $('#rpm').textContent = (Math.round(disp.show / 10) * 10).toLocaleString(); const g = gear(s.rpm, s.mph, settings.trans); $('#gear').textContent = s.rpm == null ? '' : g ? ['', '1st', '2nd', '3rd', '4th', '5th'][g] : ''; }
+  const ph = revs(disp.rpm, s.load || 0, dt), rev = shown('tuner') && ph.revving; disp.show = rev ? ph.rpm : disp.rpm; if (rev && ph.rpm > disp.peak) { disp.peak = ph.rpm; disp.peakT = n; } drawTach(); if (watched()) stage(dt, disp.mph);
+  if (shown('drive')) gauge($('#gear').textContent, mpgTxt); if (++fr % 6 === 0) { const m = Math.round(disp.mph), sp = $('#spd'); if (sp) sp.textContent = m; $('#mspd').textContent = m; $('#rpm').textContent = (Math.round(disp.show / 10) * 10).toLocaleString(); const g = gear(s.rpm, s.mph, settings.trans); $('#gear').textContent = s.rpm == null ? '' : g ? ['', '1st', '2nd', '3rd', '4th', '5th'][g] : ''; }
   if (fr % 20 === 0) vitals(s, trip, s.rpm == null ? '' : mpgTxt); toys?.tick(dt, disp.mph); requestAnimationFrame(frame);
 }
 const tick = () => { $('#clk').textContent = clock(Date.now()); const w = board.find(x => x.id === 'wx-now'), v = w && viewOf(w).v; $('#tmp').textContent = v ? v.big + '°F' : ''; }; setInterval(tick, 5000); on('widget', tick);

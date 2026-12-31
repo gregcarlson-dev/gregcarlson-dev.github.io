@@ -2,7 +2,8 @@
 import { clamp } from './core.js';
 const seq = (order, step = 720 / order.length) => { const a = []; order.forEach((c, i) => { a[c - 1] = i * step; }); return a; }; // crank angle where each cylinder fires
 export const ENGINES = {
-  ecotec: { name: 'GM Ecotec 2.2', car: 'Chevy Cobalt', kind: 'Inline 4', bank: [0], fire: seq([1, 3, 4, 2]), idle: 800, red: 6500, hp: 155, kg: 1280, fly: 1, gears: [3.58, 2.02, 1.35, .98, .69], fd: 3.84 },
+  ecotec: { name: 'Cobalt 2.2 Ecotec', car: 'Chevy Cobalt', kind: 'Inline 4', bank: [0], fire: seq([1, 3, 4, 2]), idle: 800, red: 6500, hp: 155, kg: 1280, fly: 1, gears: [3.58, 2.02, 1.35, .98, .69], fd: 3.84 },
+  lnf: { name: 'Cobalt SS 2.0 turbo', car: 'Chevy Cobalt SS', snd: 'ecotec', kind: 'Inline 4', bank: [0], fire: seq([1, 3, 4, 2]), idle: 800, red: 6500, hp: 260, kg: 1330, fly: 1, turbo: 1, gears: [3.38, 2.02, 1.35, .98, .69], fd: 3.82 },
   b18: { name: 'Honda B18C VTEC', car: 'Integra Type R', kind: 'Inline 4', bank: [0], fire: seq([1, 3, 4, 2]), idle: 850, red: 8400, hp: 195, kg: 1180, fly: 1.35, gears: [3.23, 2.1, 1.46, 1.03, .85], fd: 4.4 },
   ej25: { name: 'Subaru EJ25', car: 'WRX STI', kind: 'Flat 4', bank: [-90, 90], fire: seq([1, 3, 2, 4]), idle: 800, red: 6600, hp: 300, kg: 1500, fly: 1, turbo: 1, gears: [3.64, 2.24, 1.52, 1.14, .97, .76], fd: 3.9 },
   i5: { name: 'Audi 2.3 five', car: 'Audi 90', kind: 'Inline 5', bank: [0], fire: seq([1, 2, 4, 5, 3]), idle: 800, red: 6600, hp: 170, kg: 1300, fly: 1, gears: [3.55, 2.11, 1.43, 1.03, .84], fd: 4.1 },

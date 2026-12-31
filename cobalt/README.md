@@ -10,7 +10,7 @@ A 7-inch car dashboard that runs from an Android phone. It reads the engine over
 
 | Screen | What it does |
 |---|---|
-| Drive | Sweeping tachometer, speed, gear, live MPG, engine vitals, and any two widgets you pin |
+| Drive | Sweeping tachometer, speed, gear, live MPG, engine vitals, seven speedometer styles, and any widgets you pin |
 | Map | Free vector map, place search, route preview, rain radar, and a handoff to Google Maps or Waze for turn-by-turn |
 | Music | Controls what's playing on the phone, plus free internet radio with favorites |
 | Widgets | Your board, and a library to browse by category with a live preview before adding |
@@ -21,20 +21,20 @@ A 7-inch car dashboard that runs from an Android phone. It reads the engine over
 
 ## The API widget library
 
-110 widgets in 16 categories, all free: 107 fed by web APIs, 2 fed by the car, and a music player.
+111 widgets in 16 categories, all free: 107 fed by web APIs, 3 fed by the car, and a music player.
 
 | Category | Count | Widgets |
 |---|---|---|
 | Weather | 8 | Weather now, Rain in the next 2 hours, Weather alerts, 7-day forecast, Air quality, Rain radar, Sunset and golden hour, Tides and waves |
 | Night sky | 11 | Space station flyover, Bright satellites tonight, Is tonight worth it, Northern lights, Next rocket launch, Space photo of the day, Next moon phases, People in space, Asteroids passing today, Solar activity, NASA photo library |
 | Road and fuel | 9 | US fuel prices, Gas near you, Find the nearest…, Drive time to a place, Elevation, Flood zone, EV charging near you, Accessible restrooms, Traffic cameras |
-| Your car | 9 | Engine vitals, This trip, Recalls, Common problems, VIN lookup, Parts prices, What does this code mean, Repair cost ranges, Crash test ratings |
+| Your car | 10 | Running engine, Engine vitals, This trip, Recalls, Common problems, VIN lookup, Parts prices, What does this code mean, Repair cost ranges, Crash test ratings |
 | Around you | 9 | Where am I, What’s that place, Earthquakes, Photos from around here, Travel guide, National parks, Bike share, Planes overhead, ZIP code lookup |
 | Nature and water | 6 | Wildlife seen near here, Most-seen species, River and creek levels, What’s under the road, Fossils found near here, Animal photos |
 | Recalls and alerts | 5 | Hurricanes and tropical storms, Wildfires near you, Product recalls, Medicine recalls, Disaster declarations |
 | Sports | 6 | My team, League: next and last game, Live scores, Baseball today, Hockey scores, Formula 1 standings |
 | Events and dates | 6 | Concerts and games, Live events, Next holiday, On this day, What today is, Shabbat times |
-| Music, radio and TV | 5 | Internet radio, On TV tonight, Songs by an artist, DJ mixes, Top charts |
+| Music, radio and TV | 6 | Music player, Internet radio, On TV tonight, Songs by an artist, DJ mixes, Top charts |
 | Games | 6 | Road trip trivia, PC game deals, Free games right now, Chess puzzle of the day, xkcd comic, Random Magic card |
 | Food | 2 | What’s for dinner, Food recalls |
 | Quotes and facts | 10 | Dad joke, Random advice, Bible verse, Fact of the day, Cat fact, Puns, Conversation starters, Yes or no, Corporate buzzwords, Word lookup |

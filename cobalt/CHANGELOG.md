@@ -1,5 +1,13 @@
 # Release notes
 
+## Version 1.7
+*December 31, 2026*
+
+**New**
+- **Seven speedometer styles.** Digital, classic dials, white face, sport tach, glow arc, 1960s ribbon and 1980s LCD. Tap the speed on Drive to change it.
+- **Running engine widget** for the Drive screen. It shows your Tuner engine, vehicle or both in 3D, at the car's real rpm.
+- **Cobalt SS 2.0 turbo** in the Tuner. It uses the 2.2's simulated sound with a turbo added.
+
 ## Version 1.6
 *December 31, 2026*
 

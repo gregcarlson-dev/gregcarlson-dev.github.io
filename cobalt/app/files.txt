@@ -19,6 +19,7 @@ www/js/dsp.js
 www/js/engine.js
 www/js/float.js
 www/js/fun.js
+www/js/gauges.js
 www/js/layout.js
 www/js/main.js
 www/js/map.js

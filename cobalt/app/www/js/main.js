@@ -1,11 +1,11 @@
 import { $, $$, on, emit, store, settings, loc, findHelper, helper, startGps, sunElevation, say, clock, clamp } from './core.js';
 import { initWidgets, drawBoard, live, hooks, board, viewOf, refreshAll } from './widgets.js';
 import { initTach, initDrive, paintDrive, draw as drawTach, disp, vitals } from './drive.js'; import { go, view, shown, setOpeners, initLayout } from './layout.js';
-import { initTuner, revs, stage, garage, isPlaying } from './tuner.js'; import { openMap, route } from './map.js'; import { initMusic, openMusic, playStation } from './music.js';
-import { initApps, openApps } from './apps.js'; import { initCar, openCar, demo, link, trips } from './car.js'; import { initVoice } from './voice.js'; import { initSettings, openSettings } from './settings.js'; import { gear, fuelGph } from './obd.js';
+import { initTuner, revs, stage, garage, isPlaying } from './tuner.js'; import { openMap, route } from './map.js'; import { initMusic, openMusic, playStation, playerCard } from './music.js';
+import { initPins } from './pins.js'; import { initApps, openApps } from './apps.js'; import { initCar, openCar, demo, link, trips } from './car.js'; import { initVoice } from './voice.js'; import { initSettings, openSettings } from './settings.js'; import { gear, fuelGph } from './obd.js';
 
 setOpeners({ map: openMap, music: openMusic, apps: openApps, car: a => openCar(a), settings: openSettings, widgets: drawBoard, drive: paintDrive });
-hooks.go = p => { go('map'); route(p); }; hooks.play = s => playStation(s);
+hooks.go = p => { go('map'); route(p); }; hooks.play = (s, l) => playStation(s, l); hooks.player = playerCard; hooks.open = v => go(v); on('music', () => board.forEach(w => w.id === 'au-player' && emit('widget', w.i)));
 
 // ---- day and night by the real sun ----
 function theme() { const t = settings.theme === 'auto' ? (sunElevation(Date.now(), loc.lat, loc.lon) > -2 ? 'day' : 'night') : settings.theme; if (document.documentElement.dataset.theme !== t) { document.documentElement.dataset.theme = t; $('meta[name=theme-color]').content = t === 'day' ? '#1446D8' : '#050B24'; emit('theme', t); } }
@@ -43,7 +43,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet
 let lock; const awake = async () => { try { if (!document.hidden && 'wakeLock' in navigator) lock = await navigator.wakeLock.request('screen'); } catch {} }; document.addEventListener('visibilitychange', () => { awake(); if (!document.hidden) refreshAll(); });
 const scale = () => { document.documentElement.style.setProperty('--zoom', settings.zoom || 1); dispatchEvent(new Event('resize')); }; on('settings', scale); scale(); document.addEventListener('pointerdown', awake, { once: true });
 
-theme(); initLayout(); initTach(); initDrive(); initTuner(); initWidgets(); initMusic(); initApps(); initCar(); initVoice(go); initSettings(); tick();
+theme(); initLayout(); initTach(); initDrive(); initTuner(); initWidgets(); initMusic(); initPins(); initApps(); initCar(); initVoice(go); initSettings(); tick();
 go(['drive', 'map', 'music', 'widgets', 'tuner', 'car', 'apps', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'drive'); requestAnimationFrame(frame);
 await findHelper(); if (store.get('gps')) startGps().catch(() => {}); if (!helper.on && !store.get('noDemo')) demo();
 if (helper.on) emit('settings', settings); if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

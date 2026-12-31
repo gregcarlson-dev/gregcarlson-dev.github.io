@@ -6,7 +6,7 @@ export function openSettings() {
   <div class="set"><div>Location<small>${loc.demo ? `Off. Widgets use ${esc(loc.name)}.` : 'On. Your position stays on this device, except for the coordinates sent to the sources you add.'}</small></div><button class="btn ${loc.demo ? 'main' : ''}" id="gps">${loc.demo ? 'Turn on' : 'Turn off'}</button></div>
   ${row('Screen colors', 'Auto switches at sunrise and sunset where you are', sel('theme', { auto: 'Auto', day: 'Day', night: 'Night' }))}
   ${row('Text and button size', 'The layout already scales to the screen. Use this to nudge it', sel('zoom', { .8: 'Smallest', .9: 'Smaller', 1: 'Normal', 1.15: 'Larger', 1.3: 'Largest' }))}
-  ${row('Edge glow at high revs', 'The screen edges warm up as you near the shift light', `<input type="checkbox" data-k="edge" ${s.edge === false ? '' : 'checked'}>`)}
+  ${row('Edge glow at high revs', 'The screen edges warm up as you near the shift light', `<input type="checkbox" data-k="edge" ${s.edge === true ? 'checked' : ''}>`)}
   ${row('Spoken alerts and replies', 'Reads warnings and answers aloud', `<input type="checkbox" data-k="speak" ${s.speak ? 'checked' : ''}>`)}
   ${row('Who answers voice questions', 'Car commands always work. Other questions go to this app', sel('agent', { hu: 'Head unit', claude: 'Claude', grok: 'Grok', muse: 'Muse' }))}
   ${row('Coolant warning', 'Degrees Fahrenheit', num('warnCoolant', 200, 280, 1))}${row('Low voltage warning', 'Volts, checked while the engine runs', num('warnVolt', 10, 14, .1))}${row('Shift light', 'The tach flashes above this rpm', num('shift', 2000, 7000, 100))}

@@ -7,7 +7,7 @@ let base, d3 = store.get('map3d', true);
 // One detailed style for day, recolored here for night: bright roads and labels on deep blue, with solid 3D buildings.
 async function style() {
   base ||= await get('https://tiles.openfreemap.org/styles/liberty'); const s = structuredClone(base), dark = night();
-  s.layers = s.layers.filter(l => !(l['source-layer'] === 'building' && l.type === 'fill-extrusion') && !/ne2|natural_earth/.test(l.id + (l.source || '')));
+  s.layers = s.layers.filter(l => !(l['source-layer'] === 'building' && l.type === 'fill-extrusion') && !/ne2|natural_earth|transit|poi_r20|poi_r7/.test(l.id + (l.source || '')));
   if (dark) for (const l of s.layers) {
     const src = l['source-layer'] || '', id = l.id, p = l.paint ||= {}, f = JSON.stringify(l.filter || '') + id; delete p['fill-pattern']; delete p['background-pattern'];
     if (l.type === 'background') p['background-color'] = '#101a33';
@@ -18,7 +18,7 @@ async function style() {
       else if (/park|landcover/.test(src)) p['line-color'] = '#2d6b4d';
     } else if (l.type === 'symbol') { const water = /water/.test(src); p['text-color'] = water ? '#a9d2ff' : /poi/.test(src) ? '#b9e6c9' : '#ffffff'; p['text-halo-color'] = '#0a1125'; p['text-halo-width'] = 1.8; p['text-halo-blur'] = 0; if (/transportation_name/.test(src) && !/shield/.test(id)) p['text-color'] = '#eaf0ff'; }
   }
-  const c = dark ? ['#33467c', '#4a62a6', '#7d97de'] : ['#dcd9d2', '#cfcabf', '#b9c6da'], h = ['coalesce', ['get', 'render_height'], 6], at = s.layers.findIndex(l => l.type === 'symbol');
+  const c = dark ? ['#24315a', '#31437a', '#50659f'] : ['#ebe8e1', '#dfdbd1', '#c9d5e6'], h = ['coalesce', ['get', 'render_height'], 6], at = s.layers.findIndex(l => l.type === 'symbol');
   if (d3) s.layers.splice(at < 0 ? s.layers.length : at, 0, { id: 'b3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 13.5, filter: ['!=', ['get', 'hide_3d'], true], paint: { 'fill-extrusion-color': ['interpolate', ['linear'], h, 0, c[0], 25, c[1], 160, c[2]], 'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 13.5, 0, 14.6, h], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': .94, 'fill-extrusion-vertical-gradient': true } });
   s.light = { anchor: 'viewport', color: dark ? '#cfdcff' : '#ffffff', intensity: dark ? .45 : .35, position: [1.3, 210, 35] };
   s.sky = dark ? { 'sky-color': '#060b1c', 'horizon-color': '#24376e', 'fog-color': '#101a33', 'sky-horizon-blend': .6, 'horizon-fog-blend': .6, 'fog-ground-blend': .5 } : { 'sky-color': '#8ec5ff', 'horizon-color': '#e8f3ff', 'fog-color': '#eef3f8', 'sky-horizon-blend': .6, 'horizon-fog-blend': .6, 'fog-ground-blend': .6 };

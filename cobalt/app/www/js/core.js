@@ -1,6 +1,9 @@
 // Shared state, storage, events and small helpers.
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// Puts HTML on the page only when it changed, and never while a finger is down on it, so taps don't get lost.
+let down = null; const wait = new Map(); if (globalThis.document) { addEventListener('pointerdown', e => { down = e.target; }, true); ['pointerup', 'pointercancel'].forEach(k => addEventListener(k, () => { setTimeout(() => { down = null; wait.forEach((h, e) => put(e, h)); wait.clear(); }, 30); }, true)); }
+export function put(e, h) { if (!e) return; if (down && e.contains(down)) { wait.set(e, h); return; } if (e._h === h && e.firstChild) return; e._h = h; e.innerHTML = h; }
 export const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const safeUrl = u => /^https:\/\//i.test(u || '') ? u : '';

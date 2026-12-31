@@ -1,7 +1,7 @@
 // Voice: plain commands, spoken replies, and a typed fallback.
 import { $, esc, say, toast, settings, saveSettings, loc } from './core.js';
 import { board, viewOf, titleOf, addWidget, openSheet, closeSheet, live } from './widgets.js'; import { CATALOG, loadMore } from './catalog.js';
-import { search, route } from './map.js'; import { openByName } from './apps.js'; import { ctl } from './music.js'; import { runScan } from './car.js'; import { garage, sound } from './tuner.js'; import { ENGINES } from './dsp.js'; import { AGENTS, agentName, ask, parseAgent, setAgent, showAgent } from './agents.js';
+import { search, route } from './map.js'; import { openByName } from './apps.js'; import { ctl } from './music.js'; import { runScan } from './car.js'; import { garage, sound, setEngine } from './tuner.js'; import { ENGINES } from './engine.js'; import { AGENTS, agentName, ask, parseAgent, setAgent, showAgent } from './agents.js';
 let go; const tell = t => { say(t); toast(t); };
 const words = s => s.toLowerCase().match(/[a-z0-9]+/g) || [];
 function best(t, l, f) { const w = words(t).filter(x => !['the', 'my', 'a', 'widget', 'to', 'on', 'is', 'are', 'what', 'whats', 's', 'near', 'me', 'in', 'of'].includes(x)); let b, n = 0; for (const x of l) { const h = words(f(x)), c = w.filter(y => h.some(z => z === y || z.length > 3 && y.length > 3 && (z.startsWith(y) || y.startsWith(z)))).length; if (c > n) { n = c; b = x; } } return n && n >= w.length / 2 ? b : null; }
@@ -19,7 +19,7 @@ export function command(text) {
   if (/battery|voltage/.test(l)) return tell(s.volts ? `Battery is at ${s.volts.toFixed(1)} volts.` : 'No voltage reading. The adapter isn’t connected.');
   if (/how much (gas|fuel)|fuel level|gas (left|level)/.test(l)) return tell(s.fuel == null ? 'This car doesn’t report fuel level.' : `The tank is ${Math.round(s.fuel)} percent full.`);
   if (/(day|light) mode/.test(l)) { settings.theme = 'day'; saveSettings(); return tell('Day mode on'); } if (/(night|dark) mode/.test(l)) { settings.theme = 'night'; saveSettings(); return tell('Night mode on'); }
-  if (m = l.match(/(?:sound like|make it a|engine) (?:a |an )?(.+)/)) { const k = Object.entries(ENGINES).find(([, e]) => e.name.toLowerCase().includes(m[1])); if (k) { garage.engine = k[0]; go('tuner'); return tell(k[1].name); } }
+  if (m = l.match(/(?:sound like|make it a|engine) (?:an? )?(.+)/)) { const w = m[1].replace(/\W/g, ''), k = Object.entries(ENGINES).find(([, e]) => (e.name + e.kind + e.car).toLowerCase().replace(/\W/g, '').includes(w)); if (k) { go('tuner'); setEngine(k[0]); return tell(k[1].name); } }
   const w = best(l, board, titleOf); if (w && viewOf(w).v?.say) return tell(viewOf(w).v.say);
   if (pal) return ask(pal, t);
   tell('I didn’t catch a command in “' + t + '”.');

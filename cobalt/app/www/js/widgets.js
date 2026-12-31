@@ -1,9 +1,9 @@
 // Widget engine: fetching, caching, the board, the API library and the build-your-own tool.
-import { $, $$, esc, store, emit, on, helper, api, loc, miles, toast, say, ago, settings, safeUrl } from './core.js';
+import { $, $$, esc, store, emit, on, helper, api, loc, miles, toast, say, ago, settings, safeUrl, put } from './core.js';
 import { CATALOG, CATS, TOTAL, byId, loadMore } from './catalog.js';
 
 export const live = { obd: {}, trip: { mi: 0, sec: 0, gal: 0, max: 0 }, vin: '' }; // filled by main.js
-export const hooks = { go() {}, play() {} };
+export const hooks = { go() {}, play() {}, player: () => '', open() {} };
 let keys = store.get('keys', {});
 
 // ---------- fetching ----------
@@ -50,6 +50,14 @@ const pageOf = w => pages.list.some(p => p[0] === w.p) ? w.p : 'home', here = ()
 export const save = () => { store.set('board', board); store.set('drive', drive); store.set('pages', pages); emit('board'); };
 export const inst = i => board.find(w => w.i === i);
 export function addWidget(id, o = {}, size) { const w = mk(id, size || (['nat-seen', 'wx-now', 'wx-radar', 'sky-apod'].includes(id) ? 'w' : 's'), o); w.p = pages.cur; board.push(w); save(); refresh(w); return w; }
+// Minimized widgets keep updating and show as round icons at the top.
+export const mins = (store.get('mins') || []).filter(i => board.some(w => w.i === i)); const keepMins = () => { store.set('mins', mins); emit('pins'); };
+export function minimize(i) { if (!mins.includes(i)) mins.push(i); if (mins.length > 6) mins.shift(); keepMins(); } export function unmin(i) { const n = mins.indexOf(i); if (n >= 0) mins.splice(n, 1); keepMins(); }
+export function whereTo(w) { // asked right after adding, so it's clear where the widget went
+  const k = KINDS[layout().kind], now = i => { const x = inst(slots()[i]); return x ? 'Replaces ' + titleOf(x) : 'Empty now'; };
+  openSheet(`<h2>Where should ${esc(titleOf(w))} go?</h2><p class="meta">You can change this any time by tapping the widget.</p><div class="rows">${k.spots.map((t, n) => `<button class="row" data-w="${n}"><span><b>Drive screen, ${t}</b><small>${esc(now(n))}</small></span></button>`).join('')}<button class="row" data-w="p"><span><b>Widgets page only</b><small>Under ${esc(pages.list.find(p => p[0] === pageOf(w))[1])}</small></span></button><button class="row" data-w="m"><span><b>Minimized at the top</b><small>A round icon on every screen</small></span></button></div>`);
+  sheet().onclick = e => { const a = e.target.closest('[data-w]')?.dataset.w; if (a == null) { if (e.target === sheet() || e.target.closest('[data-s]')) closeSheet(); return; } if (a === 'm') minimize(w.i); else if (a !== 'p') { layout().slots[+a] = w.i; save(); } closeSheet(); toast(a === 'm' ? 'Minimized at the top' : a === 'p' ? 'Added to the Widgets page' : 'Added to the Drive screen'); };
+}
 export function pin(i, n) { const s = layout().slots; if (s[n] === i) s[n] = null; else { s.forEach((x, k) => { if (x === i) s[k] = null; }); s[n] = i; } save(); return s[n] === i; }
 
 const state = {}, ckey = w => 'c:' + w.id + ':' + JSON.stringify(w.o || {});
@@ -72,7 +80,7 @@ export function refresh(w, force) {
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest('.wg,.pv')) e.target.remove(); }, true);
 export const refreshAll = f => board.forEach(w => { if (f || onScreen(w)) refresh(w, f); });
 // Keeps the phone light: only widgets you can see are refreshed, plus weather and its alerts.
-const onScreen = w => slots().includes(w.i) || /^wx-(now|alerts)$/.test(w.id) || !root().hidden;
+const onScreen = w => slots().includes(w.i) || mins.includes(w.i) || /^wx-(now|alerts)$/.test(w.id) || !root().hidden;
 setInterval(() => { if (!document.hidden) board.forEach(w => { if (!def(w.id).builtin && onScreen(w)) refresh(w); }); }, 30000);
 setInterval(() => { if (!document.hidden) board.forEach(w => { if (def(w.id).builtin && onScreen(w)) refresh(w, true); }); }, 1000);
 on('place', () => refreshAll()); on('helper', h => h.on && refreshAll()); on('online', () => refreshAll());
@@ -93,7 +101,7 @@ export function body(s, size, d) {
   const extra = v.bars && size !== 's' ? bars(v.bars) : n && v.rows?.length ? `<div class="rows">${v.rows.slice(0, n).map(r => rowHtml({ t: r.t, s: size === 'l' ? r.s : '', v: r.v })).join('')}</div>` : '';
   return `<div class="hd">${head}</div>${extra}${size === 'l' && v.bars && v.rows?.length ? `<div class="rows">${v.rows.slice(0, 3).map(r => rowHtml({ t: r.t, v: r.v })).join('')}</div>` : ''}`;
 }
-export const card = (w, size = w.size) => { const d = def(w.id), s = viewOf(w), old = s.v && !d.builtin && Date.now() - s.t > Math.max(d.ttl * 3, 20) * 6e4; return `<header><span>${esc(titleOf(w))}</span>${old ? `<time>${ago(s.t)}</time>` : ''}</header><div class="wb">${body(s, size, d)}</div>`; };
+export const card = (w, size = w.size) => { if (w.id === 'au-player') return hooks.player(size); const d = def(w.id), s = viewOf(w), old = s.v && !d.builtin && Date.now() - s.t > Math.max(d.ttl * 3, 20) * 6e4; return `<header><span>${esc(titleOf(w))}</span>${old ? `<time>${ago(s.t)}</time>` : ''}</header><div class="wb">${body(s, size, d)}</div>`; };
 
 // ---------- board ----------
 let editing = false, mode = 'board', cat = 'all', find = '', noKey = false;
@@ -103,7 +111,7 @@ export function drawBoard() {
   <div class="seg pages">${pages.list.map(([k, t]) => `<button data-pg="${k}" class="${k === pages.cur ? 'on' : ''}">${esc(t)}</button>`).join('')}<button data-pg="+" aria-label="Add a page">Add page</button>${editing && pages.cur !== 'home' ? '<button data-pg="-">Delete this page</button>' : ''}</div>
   <div class="board ${editing ? 'edit' : ''}">${here().map(w => `<article class="wg ${w.size}" data-i="${w.i}" tabindex="0" role="button" aria-label="${esc(titleOf(w))}">${card(w)}${editing ? `<div class="tools"><button data-t="-1" aria-label="Move earlier">◀</button><button data-t="size">${{ s: 'Small', w: 'Wide', l: 'Large' }[w.size]}</button><button data-t="1" aria-label="Move later">▶</button><button data-t="del" class="del">Remove</button></div>` : ''}</article>`).join('') || '<p class="empty">Nothing on this page yet. Tap Add widgets to choose from the library.</p>'}</div>`;
 }
-on('widget', i => { if (mode === 'board' && !editing) { const e = $(`[data-i="${i}"]`, root()); if (e) e.innerHTML = card(inst(i)); } });
+on('widget', i => { if (mode === 'board' && !editing) { const e = $(`[data-i="${i}"]`, root()); put(e, card(inst(i))); } });
 
 // ---------- library ----------
 const listed = w => (cat === 'all' || (cat === 'listed' ? w.listed : w.cat === cat)) && (!noKey || !w.key) && (!find || (w.name + ' ' + w.src + ' ' + w.blurb).toLowerCase().includes(find.toLowerCase()));
@@ -136,6 +144,7 @@ const cfgHtml = (d, o) => !d.cfg ? '' : `<form class="cfg">${d.cfg.map(f => `<la
 const keyHtml = d => !d.key ? '' : `<form class="cfg key"><p>This source needs a free key. <a href="${d.key.url}" target="_blank" rel="noopener">Get one from ${esc(d.src)}</a>, then paste it here. It’s saved only on this device.${d.key.note ? ' ' + esc(d.key.note) : ''}</p>${d.key.f.map(([k, l]) => `<label><span>${esc(l)}</span><input name="${k}" type="password" autocomplete="off" value="${esc(keys[d.id]?.[k] || '')}"></label>`).join('')}<button class="btn">Save key</button></form>`;
 function every(d) { return d.builtin ? 'Updates live from the car' : d.ttl < 60 ? `Updates every ${d.ttl} min` : d.ttl < 1440 ? `Updates every ${d.ttl / 60} hr` : 'Updates daily'; }
 export function showWidget(id, w) { // w = placed widget, or none when browsing
+  if (id === 'au-player') { if (w) return hooks.open('music'); drawRes(); return whereTo(addWidget(id, {}, 'w')); }
   const d = def(id), t = w || { i: 'preview', id, o: {}, size: 'l' }; if (!w) delete state.preview;
   const paint = () => {
     const s = viewOf(t), v = s.v, p = $('#pv'); if (!p) return;
@@ -143,17 +152,18 @@ export function showWidget(id, w) { // w = placed widget, or none when browsing
     $('[data-s="say"]').hidden = !v?.say;
   };
   openSheet(`<h2 id="shh">${esc(titleOf(t))}</h2><p class="meta">${esc(d.src)}. ${every(d)}.${d.loc && loc.demo ? ` Using ${esc(loc.name)} until you turn on location.` : ''}</p>${keyHtml(d)}<div id="pv" class="pv"></div>${cfgHtml(d, optsOf(d, t.o))}
-  <div class="acts">${w ? `${KINDS[layout().kind].spots.map((t, n) => `<button class="btn pinb" data-s="pin${n}" aria-pressed="${slots()[n] === w.i}">${slots()[n] === w.i ? `Remove from Drive, ${t}` : `Put on Drive, ${t}`}</button>`).join('')}<button class="btn" data-s="re">Refresh</button>` : `<button class="btn main" data-s="add">Add widget</button>`}<button class="btn" data-s="say" hidden>Read aloud</button>${d.docs ? `<a class="btn" href="${d.docs}" target="_blank" rel="noopener">About this source</a>` : ''}</div>`);
+  <div class="acts">${w ? `${KINDS[layout().kind].spots.map((t, n) => `<button class="btn pinb" data-s="pin${n}" aria-pressed="${slots()[n] === w.i}">${slots()[n] === w.i ? `Remove from Drive, ${t}` : `Put on Drive, ${t}`}</button>`).join('')}<button class="btn" data-s="mini">${mins.includes(w.i) ? 'Remove from the top' : 'Minimize to the top'}</button><button class="btn" data-s="re">Refresh</button>` : `<button class="btn main" data-s="add">Add widget</button>`}<button class="btn" data-s="say" hidden>Read aloud</button>${d.docs ? `<a class="btn" href="${d.docs}" target="_blank" rel="noopener">About this source</a>` : ''}</div>`);
   paint(); const off = on('widget', i => i === t.i && paint()), off2 = on('sheetclose', () => { off(); off2(); }); refresh(t);
   const s = sheet();
   $$('form.cfg', s).forEach(f => f.onsubmit = e => { e.preventDefault(); const v = Object.fromEntries([...new FormData(f)].map(([k, x]) => [k, x.trim()])); if (f.classList.contains('key')) { keys[id] = v; store.set('keys', keys); toast('Key saved on this device'); } else { t.o = v; if (w) save(); $('#shh').textContent = titleOf(t); } state[t.i] = {}; paint(); refresh(t, true); });
   s.onclick = e => {
     const a = e.target.closest('[data-s]')?.dataset.s, act = e.target.closest('[data-act]')?.dataset.act;
-    if (act != null) { const r = viewOf(t).v.rows[act]; if (r.go) { closeSheet(); hooks.go(r.go); } else if (r.play) hooks.play(r.play); else if (r.url) open(r.url, '_blank', 'noopener'); return; }
+    if (act != null) { const r = viewOf(t).v.rows[act]; if (r.go) { closeSheet(); hooks.go(r.go); } else if (r.play) hooks.play(r.play, viewOf(t).v.rows.map(x => x.play).filter(Boolean)); else if (r.url) open(r.url, '_blank', 'noopener'); return; }
     if (e.target === s || a === 'close') return closeSheet(); if (a === 'say') return say(viewOf(t).v.say);
     if (a === 're') { toast('Refreshing'); return refresh(t, true); }
+    if (a === 'mini') { mins.includes(w.i) ? unmin(w.i) : minimize(w.i); return closeSheet(); }
     if (a?.startsWith('pin')) { toast(pin(w.i, +a[3]) ? 'Showing on the Drive screen' : 'Removed from the Drive screen'); return closeSheet(); }
-    if (a === 'add') { const nw = addWidget(id, t.o); if (state.preview?.v) state[nw.i] = { ...state.preview, loading: null }; closeSheet(); toast(`${titleOf(nw)} added`); drawRes(); }
+    if (a === 'add') { const nw = addWidget(id, t.o); if (state.preview?.v) state[nw.i] = { ...state.preview, loading: null }; closeSheet(); drawRes(); whereTo(nw); }
   };
 }
 
@@ -165,9 +175,9 @@ export function initWidgets() {
     const pg = b?.dataset.pg; if (pg === '+') { const n = pages.list.length + 1, k = 'p' + Date.now().toString(36); return askName('Name this page', ['Road trip', 'Home', 'Work', 'Weekend'][n - 2] || 'Page ' + n, t => { pages.list.push([k, t]); pages.cur = k; save(); drawBoard(); }); } if (pg === '-') { board.filter(w => pageOf(w) === pages.cur).forEach(w => { w.p = 'home'; }); pages.list = pages.list.filter(p => p[0] !== pages.cur); pages.cur = 'home'; save(); toast('Its widgets moved to Home'); return drawBoard(); } if (pg) { pages.cur = pg; save(); return drawBoard(); }
     if (b?.dataset.c) { cat = b.dataset.c; $$('.lib nav button', r).forEach(x => x.classList.toggle('on', x === b)); drawRes(); $('.res', r).scrollTop = 0; return; }
     if (b?.dataset.id) return showWidget(b.dataset.id);
-    if (b?.dataset.leaf) { const [p, v] = own.l[b.dataset.leaf]; const name = p.filter(k => isNaN(k)).at(-1)?.replace(/_/g, ' ') || 'Value'; openSheet(`<h2>Name your widget</h2><p class="meta">${esc(new URL(own.url).hostname)}</p><div class="pv"><div class="big lg">${esc(String(v).slice(0, 60))}</div></div><form class="cfg"><label><span>Name</span><input name="name" value="${esc(name.replace(/^./, x => x.toUpperCase()))}" required></label><label><span>Unit (optional)</span><input name="unit" placeholder="°F, mph, USD"></label><button class="btn main">Add widget</button></form>`); const s = sheet(); s.onclick = x => { if (x.target === s || x.target.closest('[data-s]')) closeSheet(); }; $('form', s).onsubmit = x => { x.preventDefault(); const f = new FormData(x.target); addWidget('custom', { url: own.url, path: p, name: f.get('name'), unit: f.get('unit') }); closeSheet(); toast(f.get('name') + ' added'); }; return; }
+    if (b?.dataset.leaf) { const [p, v] = own.l[b.dataset.leaf]; const name = p.filter(k => isNaN(k)).at(-1)?.replace(/_/g, ' ') || 'Value'; openSheet(`<h2>Name your widget</h2><p class="meta">${esc(new URL(own.url).hostname)}</p><div class="pv"><div class="big lg">${esc(String(v).slice(0, 60))}</div></div><form class="cfg"><label><span>Name</span><input name="name" value="${esc(name.replace(/^./, x => x.toUpperCase()))}" required></label><label><span>Unit (optional)</span><input name="unit" placeholder="°F, mph, USD"></label><button class="btn main">Add widget</button></form>`); const s = sheet(); s.onclick = x => { if (x.target === s || x.target.closest('[data-s]')) closeSheet(); }; $('form', s).onsubmit = x => { x.preventDefault(); const f = new FormData(x.target); const nw = addWidget('custom', { url: own.url, path: p, name: f.get('name'), unit: f.get('unit') }); closeSheet(); whereTo(nw); }; return; }
     const g = e.target.closest('.wg'); if (!g) return; const w = inst(g.dataset.i), t = b?.dataset.t;
-    if (editing) { if (!t) return; const i = board.indexOf(w); if (t === 'del') { board.splice(i, 1); drive.list.forEach(l => { l.slots = l.slots.map(s => s === w.i ? null : s); }); } else if (t === 'size') w.size = { s: 'w', w: 'l', l: 's' }[w.size]; else { const h = here(), o = h[h.indexOf(w) + +t]; if (!o) return; const j = board.indexOf(o); board.splice(i, 1); board.splice(j, 0, w); } save(); const y = $('.board', r).scrollTop; drawBoard(); $('.board', r).scrollTop = y; return; }
+    if (editing) { if (!t) return; const i = board.indexOf(w); if (t === 'del') { board.splice(i, 1); unmin(w.i); drive.list.forEach(l => { l.slots = l.slots.map(s => s === w.i ? null : s); }); } else if (t === 'size') w.size = { s: 'w', w: 'l', l: 's' }[w.size]; else { const h = here(), o = h[h.indexOf(w) + +t]; if (!o) return; const j = board.indexOf(o); board.splice(i, 1); board.splice(j, 0, w); } save(); const y = $('.board', r).scrollTop; drawBoard(); $('.board', r).scrollTop = y; return; }
     showWidget(w.id, w);
   });
   r.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.wg') && !editing) { e.preventDefault(); showWidget(inst(e.target.dataset.i).id, inst(e.target.dataset.i)); } });

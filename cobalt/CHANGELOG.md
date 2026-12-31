@@ -1,5 +1,43 @@
 # Release notes
 
+## Version 1.4
+*December 31, 2026*
+
+**New**
+- **Engine sounds rebuilt.** 15 real engines, from the 2.2 Ecotec to an LS V8, a Ferrari V8 and a Harley. Each was run through a physics simulation of that engine, then blended live by rpm and throttle. They start, idle, rev, shift, pop and bounce off the rev limiter.
+- **A running 3D engine.** Every engine is drawn from its real layout and firing order, with pistons, valves, combustion and exhaust gas moving together. The metal glows as it heats up near redline.
+- **3D vehicles.** A detailed concept car, plus sedan, coupe, hatchback, muscle car, wedge, SUV, pickup and van, with paint, wheels and stance to choose.
+- **Rev, Drive or My car.** Rev in neutral, drive through the gears with paddles or automatic, or follow the real car.
+- **Minimize any widget** to a round icon at the top. Tap it to open, X to remove. It keeps updating.
+- **Music player widget** for the Drive screen.
+
+**Changed**
+- Adding a widget now asks where it should go, and an empty spot on Drive searches the whole library.
+- The edge glow at high revs is off unless you turn it on.
+- The daily space photo falls back to NASA's photo library when the main server is busy.
+
+**Fixed**
+- A radio stream that drops is retried twice, then the next station in the same category takes over.
+- Dragging the small player with a mouse picked up the album art instead. A drag now moves it and a tap opens it.
+
+**Not tested yet**
+- The 3D view and engine sound on a real phone, and against a real car.
+
+## Version 1.3
+*December 31, 2026*
+
+**New**
+- **Layouts.** Several Drive layouts to swipe between, widgets you can pin and unpin, and simple layout choices for most other tabs.
+- **Split view.** Two screens side by side from the dock. Drag the divider, or expand either side.
+- **Mini player** that floats over other screens, with skip, genre and surprise me.
+- Radio volume, saved songs, live sports, stations near you, and cover art for the song on air.
+- 3D buildings on the map.
+
+**Changed**
+- The rev counter warms from green to yellow, orange and red as revs climb, on every tab.
+- The night map is easier to read.
+- The layout scales to any screen size, wide or tall.
+
 ## Version 1.2
 *December 31, 2026*
 

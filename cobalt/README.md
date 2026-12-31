@@ -1,6 +1,6 @@
 # Car Head Unit
 
-A 7-inch car dashboard that runs from an Android phone. It reads the engine over OBD-II, puts widgets from free web APIs on screen, plays internet radio, takes voice commands, and generates engine sound from physics.
+A 7-inch car dashboard that runs from an Android phone. It reads the engine over OBD-II, puts widgets from free web APIs on screen, plays internet radio, takes voice commands, and runs 15 simulated real engines in sound and 3D.
 
 **[Try the demo](https://gregcarlson-dev.github.io/cobalt/app/www/)** · [Project page](https://gregcarlson-dev.github.io/cobalt/) · [Release notes](CHANGELOG.md)
 
@@ -14,14 +14,14 @@ A 7-inch car dashboard that runs from an Android phone. It reads the engine over
 | Map | Free vector map, place search, route preview, rain radar, and a handoff to Google Maps or Waze for turn-by-turn |
 | Music | Controls what's playing on the phone, plus free internet radio with favorites |
 | Widgets | Your board, and a library to browse by category with a live preview before adding |
-| Tuner | Seven engines, synthesized with no recordings, with an animated cutaway and a car you can customize |
+| Tuner | 15 real engines you can hear and see running in 3D, and nine vehicles to customize. Rev it, drive it, or follow your own car |
 | Car | Adapter setup, trouble codes in plain English, emissions readiness, live data graphs, trip history with CSV export |
 | Voice | Car commands, plus a switch for who answers everything else: the head unit, Claude, Grok or Muse. It opens the app you have, so no API keys |
 | Apps | Every app on the phone, with search, pins and recents |
 
 ## The API widget library
 
-109 widgets in 16 categories, all free: 107 fed by web APIs, and 2 fed by the car itself.
+110 widgets in 16 categories, all free: 107 fed by web APIs, 2 fed by the car, and a music player.
 
 | Category | Count | Widgets |
 |---|---|---|
@@ -75,7 +75,9 @@ Android apps and music ◀──▶ phone helper ─────┘
 - **`app/www/js/sim.js`**: a virtual car behind a virtual ELM327. It answers in adapter text, so the demo runs through the real decoder.
 - **`app/www/js/catalog.js`**: the widget catalog, with the second half in `more.js`. Adding a source is one entry: address, refresh time, and how to read the reply.
 - **`app/www/js/widgets.js`**: fetching with retries, caching, offline fallback, the board and the library.
-- **`app/www/js/dsp.js`**: engine sound. Each cylinder fires at its crank angle into its bank's exhaust pipe model, inside an AudioWorklet.
+- **`app/www/js/dsp.js`**: engine sound. Blends loops of the chosen engine by crank angle, rpm and load inside an AudioWorklet. The loops in `snd/` were rendered offline with Engine Sim.
+- **`app/www/js/engine.js`**: the 15 engines, and the rev limiter, gearbox and heat behind them.
+- **`app/www/js/scene3d.js`**: the 3D engine and vehicles, drawn with three.js.
 - **`app/www/js/agents.js`**: works out which AI app a question is for and hands it over.
 - **`app/helper.py`**: runs in Termux on the phone. It listens only on the phone itself, rejects requests from other websites, fetches only from the sources in its list, and blocks OBD commands that clear or control anything.
 
@@ -91,7 +93,7 @@ python3 cobalt/tests/test_helper.py
 | Part | Status |
 |---|---|
 | Decoding, fuel use, gear estimate, codes, readiness, VIN | 13 automated tests |
-| Engine sound: firing frequency for all seven engines, levels, V8 burble | 9 automated tests |
+| Engine sound and drivetrain: pitch, levels, rev limiter, shifting | Automated tests |
 | Phone helper: apps, music, security rules, WiFi adapter | 10 automated tests with a stand-in phone |
 | Key-free web sources | 89 of 96 answered in one run from the published page on December 31, 2026. Of the 7 misses, 5 were busy or down services, and 2 were faults since fixed. Rerun it in Settings, or open `tests/check.html`. VIN lookup uses the same NHTSA service family but wasn't run live |
 | Map, search and routing | Checked in desktop Chrome from the published page |
@@ -113,4 +115,6 @@ bash <(curl -fsSL https://gregcarlson-dev.github.io/cobalt/setup.sh)
 
 ## Credits
 
-Maps © OpenStreetMap contributors, tiles by OpenFreeMap. Radar by RainViewer. Prices by CoinGecko. Uses MapLibre GL JS (BSD-3-Clause), satellite.js (MIT), and the B612 and Saira typefaces (SIL Open Font License). The car drawings are original illustrations.
+Engine loops were rendered with [Engine Sim](https://github.com/ange-yaghi/engine-sim) by Ange Yaghi (MIT). The detailed car is [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) by Eric Chadwick, Darmstadt Graphics Group and Unity Fan ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), simplified here with logos removed. 3D by three.js (MIT). Engine and vehicle names are only used to say what was simulated. This project isn't affiliated with their makers.
+
+Maps © OpenStreetMap contributors, tiles by OpenFreeMap. Radar by RainViewer. Prices by CoinGecko. Uses MapLibre GL JS (BSD-3-Clause), satellite.js (MIT), and the B612 and Saira typefaces (SIL Open Font License). The other vehicles and all engine models are original works.

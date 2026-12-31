@@ -1,88 +1,243 @@
 #!/usr/bin/env python3
-"""Cobalt head unit helper (runs in Termux on the phone).
-Lists installed apps and opens them for the head-unit screen.
-Talks to Android through wireless debugging (adb) on this same phone.
-Only listens on 127.0.0.1, so nothing outside the phone can reach it."""
-import json, os, re, subprocess, threading
-from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from urllib.parse import urlparse, parse_qs
+"""Cobalt Head Unit phone helper (runs in Termux). Version 1.0.0
 
-HOME = os.path.expanduser('~/cobalt'); CACHE = os.path.join(HOME, 'labels.json')
-LOCK = threading.Lock()
-VIDEO_GAMES = re.compile(r'netflix|youtube(?!\.music)|hulu|disney|primevideo|max\b|hbomax|twitch|xbox|xcloud|playstation|steam|game', re.I)
+Serves the dashboard at http://127.0.0.1:8080 and gives it the few things a web page can't do alone:
+list and open apps, control phone music, reach WiFi OBD adapters, and fetch the API sources that block web pages.
+
+Safety: it only listens on this phone, refuses requests that come from other websites, only fetches
+from the sources in ALLOW, and only talks to adapters on a private network address."""
+import io, ipaddress, json, os, re, socket, subprocess, sys, threading, time, zipfile, base64
+from concurrent.futures import ThreadPoolExecutor
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from urllib.error import HTTPError
+from urllib.parse import parse_qs, urlencode, urlparse
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+VERSION = '1.0.0'
+HOME = os.environ.get('COBALT_HOME', os.path.expanduser('~/cobalt')); WWW = os.path.join(HOME, 'www')
+PORT = int(os.environ.get('COBALT_PORT', '8080')); HOSTS = {f'127.0.0.1:{PORT}', f'localhost:{PORT}'}
+ALLOW = {'api.open-meteo.com', 'air-quality-api.open-meteo.com', 'api.weather.gov', 'api.rainviewer.com', 'celestrak.org', 'services.swpc.noaa.gov',
+         'll.thespacedevs.com', 'api.nasa.gov', 'www.fueleconomy.gov', 'overpass-api.de', 'photon.komoot.io', 'routing.openstreetmap.de', 'epqs.nationalmap.gov',
+         'hazards.fema.gov', 'api.nhtsa.gov', 'vpic.nhtsa.dot.gov', 'api.bigdatacloud.net', 'en.wikipedia.org', 'earthquake.usgs.gov', 'api.inaturalist.org',
+         'api.waterdata.usgs.gov', 'app.ticketmaster.com', 'api.seatgeek.com', 'date.nager.at', 'hn.algolia.com', 'api.spaceflightnewsapi.net', 'icanhazdadjoke.com',
+         'opentdb.com', 'api.coingecko.com', 'api.frankfurter.dev', 'all.api.radio-browser.info', 'de1.api.radio-browser.info', 'de2.api.radio-browser.info', 'fi1.api.radio-browser.info'}
+# eBay is reached only through ebay() below, never through the open proxy.
+PKG = re.compile(r'[A-Za-z][\w]*(\.[\w]+)+'); LOCK = threading.Lock(); DEV = {'id': None, 't': 0}; ELM = {'s': None}; ELOCK = threading.Lock(); TOKEN = {}
+NOT_PAIRED = 'App control isn’t paired. In Termux, run: bash ~/cobalt/pair.sh'
+
+
+class Oops(Exception):
+    def __init__(self, code, msg): self.code, self.msg = code, msg
+
 
 def run(cmd, timeout=20):
-    try: return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
+    try: return subprocess.run(cmd, capture_output=True, text=True, errors='replace', timeout=timeout).stdout
     except Exception: return ''
 
-def device():
-    out = run(['adb', 'devices'])
-    for line in out.splitlines()[1:]:
-        if line.strip().endswith('\tdevice'): return line.split('\t')[0]
-    # Port changes after a reboot: find it again over mDNS and reconnect.
-    for m in re.finditer(r'_adb-tls-connect\._tcp\.?\s+([\d.]+):(\d+)', run(['adb', 'mdns', 'services'])):
-        run(['adb', 'connect', '127.0.0.1:' + m.group(2)])
-        return device_once()
-    return None
 
-def device_once():
+def attached():
     for line in run(['adb', 'devices']).splitlines()[1:]:
         if line.strip().endswith('\tdevice'): return line.split('\t')[0]
-    return None
 
-def sh(*args):
+
+def device():
+    if DEV['id'] and time.time() - DEV['t'] < 8: return DEV['id']
+    d = attached()
+    if not d:  # the port changes after a restart: find it again on this phone and reconnect
+        for m in re.finditer(r'_adb-tls-connect\._tcp\.?\s+[\d.]+:(\d+)', run(['adb', 'mdns', 'services'])):
+            run(['adb', 'connect', '127.0.0.1:' + m.group(1)], 8); d = attached()
+            if d: break
+    DEV.update(id=d, t=time.time()); return d
+
+
+def sh(*args, timeout=20):
     d = device()
-    if not d: return None
-    return run(['adb', '-s', d, 'shell'] + list(args))
+    if not d: raise Oops(503, NOT_PAIRED)
+    return run(['adb', '-s', d, 'shell'] + list(args), timeout)
 
-def labels():
-    try: return json.load(open(CACHE))
+
+# ---------- apps ----------
+def load(name):
+    try:
+        with open(os.path.join(HOME, name)) as f: return json.load(f)
     except Exception: return {}
 
-def label_for(pkg, cache):
-    if pkg in cache: return cache[pkg]
-    known = {'netflix': 'Netflix', 'xbox': 'Xbox', 'spotify': 'Spotify', 'youtube.music': 'YouTube Music', 'youtube': 'YouTube',
-             'apps.maps': 'Google Maps', 'waze': 'Waze', 'chrome': 'Chrome', 'bard': 'Gemini', 'gemini': 'Gemini', 'pandora': 'Pandora', 'audible': 'Audible'}
-    name = next((v for k, v in known.items() if k in pkg), None)
-    if not name:
-        parts = [x for x in pkg.split('.') if x not in ('com', 'org', 'net', 'android', 'app', 'apps', 'mobile', 'client', 'mediaclient', 'smartglass', 'main')]
-        name = (parts[0] if parts else pkg.split('.')[-1]).replace('_', ' ').title()
-    path = (sh('pm', 'path', pkg) or '').strip().splitlines()  # real label from the app itself when readable
-    if path:
-        apk = path[0].replace('package:', '')
-        m = re.search(r"application-label:'([^']+)'", run(['aapt', 'dump', 'badging', apk], 30))
-        if m: name = m.group(1)
-    cache[pkg] = name
-    return name
+
+def badge(pkg):
+    path = next((l[8:] for l in sh('pm', 'path', pkg).splitlines() if l.startswith('package:') and 'split_' not in l), None)
+    return (path, run(['aapt', 'dump', 'badging', path], 30)) if path else (None, '')
+
+
+def label(pkg):
+    m = re.search(r"application-label(?:-en[^:]*)?:'([^']+)'", badge(pkg)[1])
+    if m: return m.group(1)
+    skip = {'com', 'org', 'net', 'android', 'app', 'apps', 'mobile', 'client', 'google', 'samsung', 'sec', 'main'}
+    parts = [x for x in pkg.split('.') if x not in skip]
+    return (parts[-1] if parts else pkg).replace('_', ' ').title()
+
 
 def apps():
     out = sh('cmd', 'package', 'query-activities', '--brief', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER')
-    if out is None: return None
-    pkgs = sorted({m.group(1) for m in re.finditer(r'([A-Za-z][\w.]+)/[\w.$]+', out)})
+    pkgs = sorted({m.group(1) for m in re.finditer(r'^\s*([A-Za-z][\w.]+)/[\w.$]+\s*$', out, re.M)})
     with LOCK:
-        cache = labels(); res = [{'pkg': p, 'name': label_for(p, cache)} for p in pkgs]
-        json.dump(cache, open(CACHE, 'w'))
-    return sorted(res, key=lambda a: a['name'].lower())
+        cache = load('labels.json'); new = [p for p in pkgs if p not in cache]
+        if new:
+            with ThreadPoolExecutor(6) as ex: cache.update(zip(new, ex.map(label, new)))
+            with open(os.path.join(HOME, 'labels.json'), 'w') as f: json.dump(cache, f)
+    return sorted(({'pkg': p, 'name': cache[p]} for p in pkgs), key=lambda a: a['name'].lower())
 
-class H(BaseHTTPRequestHandler):
-    def send(self, code, obj):
-        b = json.dumps(obj).encode()
-        self.send_response(code); self.send_header('Content-Type', 'application/json')
-        self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+
+def icon(pkg):
+    d = os.path.join(HOME, 'icons'); f = os.path.join(d, pkg); os.makedirs(d, exist_ok=True)
+    if os.path.exists(f):
+        with open(f, 'rb') as h: return h.read()
+    path, b = badge(pkg); data = b''
+    try:
+        with zipfile.ZipFile(path) as z:
+            names = [n for _, n in sorted(((int(a), n) for a, n in re.findall(r"application-icon-(\d+):'([^']+)'", b) if int(a) < 60000), reverse=True)]
+            names += sorted((n for n in z.namelist() if re.search(r'mipmap.*/ic_launcher(_round)?\.(png|webp)$', n)), key=lambda n: -z.getinfo(n).file_size)
+            n = next((n for n in names if n.endswith(('.png', '.webp'))), None)
+            if n: data = z.read(n)
+    except Exception: pass
+    with open(f, 'wb') as h: h.write(data)  # an empty file means "no picture", so it isn't searched for again
+    return data
+
+
+def launch(pkg):
+    if not PKG.fullmatch(pkg or ''): raise Oops(400, 'That isn’t a valid app name.')
+    out = sh('monkey', '-p', pkg, '-c', 'android.intent.category.LAUNCHER', '1')
+    if 'aborted' in out or 'No activities' in out: raise Oops(404, 'That app couldn’t be opened. It may have been uninstalled.')
+    return {'ok': True}
+
+
+# ---------- phone music ----------
+def parse_media(txt):
+    best = None
+    for block in re.split(r'\n(?=\s{2,}\S.*? \S+/\S* \(userId=)|\n(?=\s+\S+ [\w.]+/[\w.]+)', txt):
+        pkg = re.search(r'package=([\w.]+)', block); st = re.search(r'state=PlaybackState\s*\{state=(?:([A-Z]+)\()?(\d+)', block); ds = re.search(r'metadata:.*?description=(.*)', block)
+        if not (pkg and st): continue
+        t = [x.strip() for x in ds.group(1).split(', ')] if ds else []; t = [x for x in t if x and x != 'null']
+        r = {'pkg': pkg.group(1), 'playing': st.group(2) == '3', 'title': t[0] if t else '', 'artist': t[1] if len(t) > 1 else ''}
+        if r['playing'] and r['title']: best = r; break
+        if r['title'] and not best: best = r
+    if not best: return {'playing': False, 'title': '', 'artist': '', 'app': ''}
+    best['app'] = load('labels.json').get(best['pkg'], ''); return best
+
+
+def media_key(k):
+    code = {'play': '85', 'next': '87', 'previous': '88'}.get(k)
+    if not code: raise Oops(400, 'Unknown music control.')
+    sh('input', 'keyevent', code); return {'ok': True}
+
+
+# ---------- internet sources ----------
+class SameList(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check(newurl); return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def check(u):
+    p = urlparse(u)
+    if p.scheme != 'https' or p.hostname not in ALLOW or p.port not in (None, 443): raise Oops(403, 'That source isn’t on the head unit’s list.')
+
+
+def fetch(url, data=None, headers=None):
+    h = {'User-Agent': f'CobaltHeadUnit/{VERSION} (github.com/gregcarlson-dev)', 'Accept': 'application/json, text/plain, */*', **(headers or {})}
+    try:
+        with build_opener(SameList).open(Request(url, data=data, headers=h), timeout=20) as r: return r.status, r.headers.get('Content-Type', 'application/json'), r.read(8_000_000)
+    except HTTPError as e: return e.code, 'application/json', b'{}'
+    except Oops: raise
+    except Exception: raise Oops(502, 'The source couldn’t be reached.')
+
+
+def ebay(d):
+    cid, sec, q = str(d.get('id', '')), str(d.get('secret', '')), str(d.get('q', ''))[:100]
+    if not (cid and sec and q): raise Oops(400, 'Add your eBay keys and a part to search.')
+    if TOKEN.get('id') != cid or TOKEN.get('until', 0) < time.time():
+        code, _, b = fetch('https://api.ebay.com/identity/v1/oauth2/token', urlencode({'grant_type': 'client_credentials', 'scope': 'https://api.ebay.com/oauth/api_scope'}).encode(),
+                           {'Authorization': 'Basic ' + base64.b64encode(f'{cid}:{sec}'.encode()).decode(), 'Content-Type': 'application/x-www-form-urlencoded'})
+        if code != 200: raise Oops(401, 'eBay didn’t accept those keys.')
+        j = json.loads(b); TOKEN.update(id=cid, tok=j['access_token'], until=time.time() + int(j.get('expires_in', 7200)) - 120)
+    code, _, b = fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + urlencode({'q': q, 'limit': 20}), None, {'Authorization': 'Bearer ' + TOKEN['tok'], 'X-EBAY-C-MARKETPLACE-ID': 'EBAY_US'})
+    if code != 200: raise Oops(502, f'eBay answered with error {code}.')
+    return json.loads(b)
+
+
+# ---------- WiFi OBD adapters ----------
+def elm_open(d):
+    try: ip = ipaddress.ip_address(d.get('host', '')); port = int(d.get('port', 35000))
+    except Exception: raise Oops(400, 'Enter the adapter’s address like 192.168.0.10:35000.')
+    if not ip.is_private or not 0 < port < 65536: raise Oops(400, 'The adapter must be on a private network address.')
+    with ELOCK:
+        if ELM['s']: ELM['s'].close()
+        ELM['s'] = None
+        try: ELM['s'] = socket.create_connection((str(ip), port), 5)
+        except OSError: raise Oops(502, 'No adapter answered there. Is the phone on the adapter’s WiFi?')
+    return {'ok': True}
+
+
+def elm_send(d):
+    cmd = str(d.get('cmd', '')).upper()
+    # Read-only: AT setup commands and OBD read services 01, 02, 03, 07, 09 and 0A. Never 04 (clear) or 08 (control).
+    if not re.fullmatch(r'(AT[ A-Z0-9]{1,12}|0[12379A][0-9A-F ]{0,14})', cmd): raise Oops(400, 'That command isn’t allowed.')
+    with ELOCK:
+        s = ELM['s']
+        if not s: raise Oops(409, 'The adapter isn’t connected.')
+        try:
+            s.setblocking(False)
+            try:
+                while s.recv(4096): pass
+            except BlockingIOError: pass
+            s.settimeout(min(max(int(d.get('ms', 3000)), 200), 15000) / 1000); s.sendall((cmd + '\r').encode()); buf = b''
+            while b'>' not in buf and len(buf) < 65536:
+                c = s.recv(4096)
+                if not c: raise OSError
+                buf += c
+            return {'raw': buf.decode('ascii', 'ignore').replace('>', '')}
+        except OSError: s.close(); ELM['s'] = None; raise Oops(504, 'The adapter stopped answering.')
+
+
+def elm_close(_=None):
+    with ELOCK:
+        if ELM['s']: ELM['s'].close()
+        ELM['s'] = None
+    return {'ok': True}
+
+
+class H(SimpleHTTPRequestHandler):
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml'}
+    def __init__(self, *a, **k): super().__init__(*a, directory=WWW, **k)
     def log_message(self, *a): pass
+    def end_headers(self): self.send_header('X-Content-Type-Options', 'nosniff'); self.send_header('Cache-Control', 'no-cache'); super().end_headers()
+    def out(self, code, body, ct='application/json'):
+        b = body if isinstance(body, bytes) else json.dumps(body).encode(); self.send_response(code); self.send_header('Content-Type', ct); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+    def guard(self, img=False):  # only this page may ask: blocks other websites and DNS tricks
+        if self.headers.get('Host') not in HOSTS: raise Oops(403, 'Wrong address.')
+        if self.headers.get('Sec-Fetch-Site', 'same-origin') not in ('same-origin', 'none'): raise Oops(403, 'Other websites can’t use the helper.')
+        if not img and self.headers.get('X-Head-Unit') != '1': raise Oops(403, 'Missing head unit header.')
+    def handle_api(self, fn, img=False):
+        try: self.guard(img); r = fn(); self.out(*r) if isinstance(r, tuple) else self.out(200, r)
+        except Oops as e: self.out(e.code, {'error': e.msg})
+        except (BrokenPipeError, ConnectionResetError): pass
+        except Exception as e: print('helper error:', repr(e), file=sys.stderr); self.out(500, {'error': 'The phone helper hit a problem.'})
     def do_GET(self):
-        u = urlparse(self.path); q = parse_qs(u.query)
-        if u.path == '/health':
-            return self.send(200, {'ok': True, 'adb': bool(device())})
-        if u.path == '/apps':
-            a = apps()
-            return self.send(200, {'apps': a}) if a is not None else self.send(503, {'error': 'Wireless debugging is not connected. Run: bash ~/cobalt/pair.sh'})
-        if u.path == '/launch':
-            pkg = (q.get('pkg') or [''])[0]
-            if not re.fullmatch(r'[A-Za-z][\w.]+', pkg): return self.send(400, {'error': 'bad package'})
-            out = sh('monkey', '-p', pkg, '-c', 'android.intent.category.LAUNCHER', '1')
-            return self.send(200, {'ok': out is not None and 'aborted' not in (out or '')})
-        self.send(404, {'error': 'not found'})
+        u = urlparse(self.path); q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        if not u.path.startswith('/api/'): return super().do_GET() if self.headers.get('Host') in HOSTS else self.send_error(403)
+        p = u.path[5:]
+        def pic():
+            if not PKG.fullmatch(q.get('pkg', '')): raise Oops(400, 'Bad app name.')
+            d = icon(q['pkg'])
+            if not d: raise Oops(404, 'No icon.')
+            return 200, d, 'image/png' if d[:4] == b'\x89PNG' else 'image/webp'
+        def prox(): check(q.get('u', '')); c, ct, b = fetch(q['u']); return c, b, ct
+        fn = {'health': lambda: {'ok': True, 'version': VERSION, 'adb': bool(device())}, 'apps': lambda: {'apps': apps()}, 'icon': pic, 'media': lambda: parse_media(sh('dumpsys', 'media_session')), 'proxy': prox}.get(p)
+        self.handle_api(fn, p == 'icon') if fn else self.out(404, {'error': 'Not found.'})
+    def do_POST(self):
+        try: d = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length', 0)), 20000)) or b'{}'); assert isinstance(d, dict)
+        except Exception: return self.out(400, {'error': 'Bad request.'})
+        fn = {'/api/launch': lambda: launch(d.get('pkg')), '/api/media': lambda: media_key(d.get('key')), '/api/ebay': lambda: ebay(d), '/api/elm/open': lambda: elm_open(d), '/api/elm/send': lambda: elm_send(d), '/api/elm/close': elm_close}.get(self.path)
+        self.handle_api(fn) if fn else self.out(404, {'error': 'Not found.'})
+
 
 if __name__ == '__main__':
-    ThreadingHTTPServer(('127.0.0.1', 8081), H).serve_forever()
+    ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()

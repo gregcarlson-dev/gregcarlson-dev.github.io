@@ -1,56 +1,65 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Cobalt head unit: one-time Termux setup (v0.1, first-run test build).
+# Cobalt Head Unit 1.0.0: one-time phone setup. Run it again any time to update.
 # Paste in Termux:   bash <(curl -fsSL https://gregcarlson-dev.github.io/cobalt/setup.sh)
 set -u
-BASE="https://gregcarlson-dev.github.io/cobalt/app"
-say(){ printf '\n\033[1;36m==> %s\033[0m\n' "$1"; }
+BASE="${COBALT_BASE:-https://gregcarlson-dev.github.io/cobalt/app}"
+D="$HOME/cobalt"
+say(){ printf '\n\033[1;34m%s\033[0m\n' "$1"; }
 ok(){ printf '\033[1;32m  ✓ %s\033[0m\n' "$1"; }
-fail(){ printf '\n\033[1;31m  ✗ %s\033[0m\n  Send a screenshot of this to Claude.\n' "$1"; exit 1; }
+note(){ printf '\033[1;33m  ! %s\033[0m\n' "$1"; }
+fail(){ printf '\n\033[1;31m  ✗ %s\033[0m\n' "$1"; exit 1; }
 
-say "1/5  Installing what the head unit needs (a few minutes)"
-yes | pkg update >/dev/null 2>&1
-pkg install -y python android-tools aapt termux-api curl >/dev/null 2>&1 || fail "Package install failed. Check the phone's internet and run the line again."
-ok "Packages installed"
+say "1/4  Installing what the head unit needs (a few minutes the first time)"
+if [ -z "${COBALT_SKIP_PKG:-}" ]; then
+  yes | pkg update >/dev/null 2>&1
+  pkg install -y python android-tools aapt termux-api curl >/dev/null 2>&1 || fail "The install didn't finish. Check the internet connection and run the line again."
+fi
+ok "Tools installed"
 
-say "2/5  Downloading the head unit"
-mkdir -p ~/cobalt/www
-for f in helper.py www/index.html www/apps.html; do curl -fsSL "$BASE/$f" -o ~/cobalt/$f || fail "Download failed: $f"; done
-ok "Files downloaded"
+say "2/4  Downloading the head unit"
+N="$D/new"; rm -rf "$N"; mkdir -p "$N"
+curl -fsSL "$BASE/files.txt" -o "$N/files.txt" || fail "Download failed. Check the internet connection and run the line again."
+while read -r f; do
+  [ -z "$f" ] && continue
+  mkdir -p "$N/$(dirname "$f")"; curl -fsSL "$BASE/$f" -o "$N/$f" || fail "Download failed: $f"
+done < "$N/files.txt"
+# Swap in the new version only after every file arrived.
+rm -rf "$D/old"; [ -d "$D/www" ] && mkdir -p "$D/old" && mv "$D/www" "$D/helper.py" "$D/old/" 2>/dev/null
+mv "$N/www" "$N/helper.py" "$D/" || fail "Couldn't install the files."; rm -rf "$N"
+ok "Files installed"
 
-say "3/5  Writing the start and pairing scripts"
-cat > ~/cobalt/start.sh <<'S'
+cat > "$D/start.sh" <<'S'
 #!/data/data/com.termux/files/usr/bin/bash
 termux-wake-lock 2>/dev/null
-pgrep -f "cobalt/helper.py" >/dev/null || nohup python ~/cobalt/helper.py >/dev/null 2>&1 &
-pgrep -f "http.server 8080" >/dev/null || nohup python -m http.server 8080 --bind 127.0.0.1 -d ~/cobalt/www >/dev/null 2>&1 &
+pgrep -f "cobalt/helper.py" >/dev/null || nohup python "$HOME/cobalt/helper.py" >"$HOME/cobalt/helper.log" 2>&1 &
 sleep 1; termux-open-url "http://127.0.0.1:8080/" 2>/dev/null
 S
-cat > ~/cobalt/pair.sh <<'P'
+cat > "$D/pair.sh" <<'P'
 #!/data/data/com.termux/files/usr/bin/bash
-echo
-echo "On the phone: Settings > Developer options > Wireless debugging (turn ON)"
-echo "Tap 'Pair device with pairing code'. Keep that box open (use split screen if needed)."
+echo; echo "This lets the Apps and Music screens control this phone. Nothing leaves the phone."
+echo "On the phone: Settings > Developer options > Wireless debugging (turn ON)."
+echo "Tap 'Pair device with pairing code' and keep that box open (split screen helps)."
 read -rp "Pairing port (the number after the colon): " PP </dev/tty
 read -rp "Pairing code (6 digits): " PC </dev/tty
 adb pair "127.0.0.1:$PP" "$PC" || { echo "Pairing failed. Try again."; exit 1; }
-echo "Now look at the main Wireless debugging screen: 'IP address & Port'."
+echo "Now look at the main Wireless debugging screen, under 'IP address & Port'."
 read -rp "Port (the number after the colon): " CP </dev/tty
 adb connect "127.0.0.1:$CP" | grep -q connected || { echo "Connect failed. Check the port."; exit 1; }
-echo "Paired. The Apps tab can now list and open your apps."
+echo "Paired."
 P
-chmod +x ~/cobalt/start.sh ~/cobalt/pair.sh
-grep -q "cobalt/start.sh" ~/.bashrc 2>/dev/null || echo '[ -x ~/cobalt/start.sh ] && ~/cobalt/start.sh' >> ~/.bashrc
-ok "Head unit starts automatically whenever Termux opens"
+chmod +x "$D/start.sh" "$D/pair.sh"; touch "$HOME/.bashrc"
+grep -q "cobalt/start.sh" "$HOME/.bashrc" || echo '[ -x ~/cobalt/start.sh ] && ~/cobalt/start.sh' >> "$HOME/.bashrc"
+pkill -f "cobalt/helper.py" 2>/dev/null; pkill -f "http.server 8080" 2>/dev/null; sleep 1
 
-say "4/5  Pairing for the Apps tab (one time)"
-echo "  If you don't see Developer options: Settings > About phone > Software information,"
-echo "  then tap 'Build number' 7 times."
-bash ~/cobalt/pair.sh || fail "Pairing didn't finish. Run:  bash ~/cobalt/pair.sh"
+say "3/4  App and music control (optional)"
+if adb devices 2>/dev/null | grep -q "device$"; then ok "Already paired"
+else
+  echo "  No Developer options? Settings > About phone > Software information, tap 'Build number' 7 times."
+  read -rp "  Pair now? You can skip and do it later. [y/N] " A </dev/tty || A=n
+  case "$A" in [Yy]*) bash "$D/pair.sh" || note "Skipped. Run this later:  bash ~/cobalt/pair.sh";; *) note "Skipped. Run this later:  bash ~/cobalt/pair.sh";; esac
+fi
 
-say "5/5  Starting and checking"
-~/cobalt/start.sh; sleep 3
-curl -fs http://127.0.0.1:8080/ >/dev/null && ok "Screen server running" || fail "Screen server didn't start"
-H=$(curl -fs http://127.0.0.1:8081/health) && ok "App helper running" || fail "App helper didn't start"
-echo "$H" | grep -q '"adb": true' && ok "Wireless debugging connected" || fail "Wireless debugging not connected. Run: bash ~/cobalt/pair.sh"
-N=$(curl -fs http://127.0.0.1:8081/apps | grep -o '"pkg"' | wc -l); [ "$N" -gt 0 ] && ok "Found $N apps" || fail "Couldn't read the app list"
+say "4/4  Starting"
+"$D/start.sh"; sleep 2
+curl -fs -H "X-Head-Unit: 1" http://127.0.0.1:8080/api/health >/dev/null && ok "Head unit is running" || fail "It didn't start. Details are in ~/cobalt/helper.log"
 printf '\n\033[1;32mAll set.\033[0m The head unit opened in Chrome. Next time, just open Termux.\n'

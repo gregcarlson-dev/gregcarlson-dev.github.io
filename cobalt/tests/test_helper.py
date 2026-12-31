@@ -63,7 +63,7 @@ class T(unittest.TestCase):
         self.assertEqual(self.rq('/api/elm/send', {'cmd': 'ATZ'})[0], 200); self.assertIn('410C1AF8', self.rq('/api/elm/send', {'cmd': '010C'})[1]['raw'])
         for bad in ('04', '0804', '2F', 'ATZ\r04'): self.assertEqual(self.rq('/api/elm/send', {'cmd': bad})[0], 400, bad)
     def test_every_catalog_source_is_allowed(self):
-        src = (APP / 'helper.py').read_text(); js = (APP / 'www/js/catalog.js').read_text()
+        src = (APP / 'helper.py').read_text(); js = ''.join((APP / f'www/js/{n}.js').read_text() for n in ('catalog', 'more'))
         for h in set(re.findall(r"c\.get\([`'(]*https://([a-z0-9.\-]+)", js)): self.assertIn(f"'{h}'", src, h)
     def test_file_list_is_complete(self):
         l = set((APP / 'files.txt').read_text().split()); have = {'helper.py'} | {str(p.relative_to(APP)) for p in (APP / 'www').rglob('*') if p.is_file() and p.name != 'package.json'}; self.assertEqual(l, have)

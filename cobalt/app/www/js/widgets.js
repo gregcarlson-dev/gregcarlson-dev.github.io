@@ -1,6 +1,6 @@
 // Widget engine: fetching, caching, the board, the API library and the build-your-own tool.
 import { $, $$, esc, store, emit, on, helper, api, loc, miles, toast, say, ago, settings, safeUrl } from './core.js';
-import { CATALOG, CATS, byId } from './catalog.js';
+import { CATALOG, CATS, TOTAL, byId, loadMore } from './catalog.js';
 
 export const live = { obd: {}, trip: { mi: 0, sec: 0, gal: 0, max: 0 }, vin: '' }; // filled by main.js
 export const hooks = { go() {}, play() {} };
@@ -37,7 +37,8 @@ export const titleOf = w => { const d = def(w.id); return d.title ? d.title(opts
 let uid = Date.now(); const mk = (id, size = 's', o = {}) => ({ i: 'w' + (uid++).toString(36), id, o, size });
 const onPhone = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
 const START = () => [mk('wx-now', 'w'), mk(onPhone ? 'rd-price' : 'wx-air'), mk('wx-alerts'), mk('nat-seen', 'w'), mk('sky-iss'), mk('car-recall'), mk('car-trip'), mk('ev-holiday'), mk('rd-gas', 'w'), mk('car-vitals')];
-export let board = store.get('board') || START(); board = board.filter(w => def(w.id));
+const kept = store.get('board'); if (kept?.some(w => /^x-/.test(w.id))) await loadMore().catch(() => {}); // only pay for the second file if the board uses it
+export let board = kept || START(); board = board.filter(w => def(w.id));
 export let slots = store.get('slots') || [board.find(w => w.id === 'wx-now')?.i, board.find(w => w.id === 'rd-gas')?.i];
 const save = () => { store.set('board', board); store.set('slots', slots); emit('board'); };
 export const inst = i => board.find(w => w.i === i);
@@ -62,9 +63,11 @@ export function refresh(w, force) {
   });
 }
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest('.wg,.pv')) e.target.remove(); }, true);
-export const refreshAll = f => board.forEach(w => refresh(w, f));
-setInterval(() => { if (!document.hidden) board.forEach(w => { if (!def(w.id).builtin) refresh(w); }); }, 30000);
-setInterval(() => { if (!document.hidden) board.forEach(w => { if (def(w.id).builtin) refresh(w, true); }); }, 1000);
+export const refreshAll = f => board.forEach(w => { if (f || onScreen(w)) refresh(w, f); });
+// Keeps the phone light: only widgets you can see are refreshed, plus weather and its alerts.
+const onScreen = w => slots.includes(w.i) || /^wx-(now|alerts)$/.test(w.id) || !root().hidden;
+setInterval(() => { if (!document.hidden) board.forEach(w => { if (!def(w.id).builtin && onScreen(w)) refresh(w); }); }, 30000);
+setInterval(() => { if (!document.hidden) board.forEach(w => { if (def(w.id).builtin && onScreen(w)) refresh(w, true); }); }, 1000);
 on('place', () => refreshAll()); on('helper', h => h.on && refreshAll()); on('online', () => refreshAll());
 
 // ---------- drawing ----------
@@ -89,7 +92,7 @@ export const card = (w, size = w.size) => { const d = def(w.id), s = viewOf(w), 
 let editing = false, mode = 'board', cat = 'all', find = '', noKey = false;
 const root = () => $('#v-widgets');
 export function drawBoard() {
-  mode = 'board'; root().innerHTML = `<div class="bar"><h1>Widgets</h1><button class="btn" data-w="edit">${editing ? 'Done' : 'Arrange'}</button><button class="btn main" data-w="lib">Add widgets</button></div>
+  mode = 'board'; setTimeout(refreshAll, 0); root().innerHTML = `<div class="bar"><h1>Widgets</h1><button class="btn" data-w="edit">${editing ? 'Done' : 'Arrange'}</button><button class="btn main" data-w="lib">Add widgets</button></div>
   <div class="board ${editing ? 'edit' : ''}">${board.map(w => `<article class="wg ${w.size}" data-i="${w.i}" tabindex="0" role="button" aria-label="${esc(titleOf(w))}">${card(w)}${editing ? `<div class="tools"><button data-t="-1" aria-label="Move earlier">◀</button><button data-t="size">${{ s: 'Small', w: 'Wide', l: 'Large' }[w.size]}</button><button data-t="1" aria-label="Move later">▶</button><button data-t="del" class="del">Remove</button></div>` : ''}</article>`).join('') || '<p class="empty">No widgets yet. Tap Add widgets to choose from the library.</p>'}</div>`;
 }
 on('widget', i => { if (mode === 'board' && !editing) { const e = $(`[data-i="${i}"]`, root()); if (e) e.innerHTML = card(inst(i)); } });
@@ -98,9 +101,9 @@ on('widget', i => { if (mode === 'board' && !editing) { const e = $(`[data-i="${
 const listed = w => (cat === 'all' || (cat === 'listed' ? w.listed : w.cat === cat)) && (!noKey || !w.key) && (!find || (w.name + ' ' + w.src + ' ' + w.blurb).toLowerCase().includes(find.toLowerCase()));
 export function drawLib() {
   mode = 'lib'; const n = k => CATALOG.filter(w => k === 'all' || (k === 'listed' ? w.listed : w.cat === k)).length;
-  root().innerHTML = `<div class="bar"><button class="btn" data-w="back">Back</button><input id="libq" type="search" placeholder="Search ${CATALOG.length} widgets" value="${esc(find)}" aria-label="Search widgets"><label class="chk"><input type="checkbox" id="nokey" ${noKey ? 'checked' : ''}><span>No key needed</span></label></div>
+  root().innerHTML = `<div class="bar"><button class="btn" data-w="back">Back</button><input id="libq" type="search" placeholder="Search ${TOTAL} widgets" value="${esc(find)}" aria-label="Search widgets"><label class="chk"><input type="checkbox" id="nokey" ${noKey ? 'checked' : ''}><span>No key needed</span></label></div>
   <div class="lib"><nav aria-label="Categories">${[['all', 'Everything'], ['listed', 'From the API list'], ...CATS].map(([k, t]) => `<button data-c="${k}" class="${cat === k ? 'on' : ''}">${t}<i>${n(k)}</i></button>`).join('')}<button data-c="custom" class="own ${cat === 'custom' ? 'on' : ''}">Build your own</button></nav><div class="res"></div></div>`;
-  drawRes();
+  drawRes(); if (CATALOG.length < TOTAL) loadMore().then(() => { if (mode === 'lib') { const y = $('.lib nav', root()).scrollTop, f = document.activeElement?.id === 'libq'; drawLib(); $('.lib nav', root()).scrollTop = y; if (f) $('#libq').focus(); } }).catch(() => toast('Part of the library couldn’t load. Check the connection and reopen it.', true));
 }
 function drawRes() {
   const r = $('.res', root()); if (cat === 'custom') return drawBuilder(r);
@@ -163,7 +166,7 @@ export function initWidgets() {
 
 // Runs every key-free widget once and reports which answered. Used by Settings > Check all sources.
 export async function selfTest(cb) {
-  const l = CATALOG.filter(w => !w.key && !w.builtin && !(w.phone && !helper.on) && w.id !== 'car-vin' && w.id !== 'rd-eta'), out = [];
-  for (const d of l) { const t0 = performance.now(); let r; try { const v = await d.run(ctx(), optsOf(d, {})); r = { ok: true, t: [v.big, v.unit, v.sub].filter(x => x !== '' && x != null).join(' ').slice(0, 90) || 'OK' }; } catch (e) { r = { ok: false, t: e.message }; } r = { id: d.id, name: d.name, src: d.src, ms: Math.round(performance.now() - t0), ...r }; out.push(r); cb?.(r, out.length, l.length); }
+  await loadMore(); const l = CATALOG.filter(w => !w.key && !w.builtin && !(w.phone && !helper.on) && w.id !== 'car-vin' && w.id !== 'rd-eta'), out = [];
+  const todo = [...l]; const one = async () => { for (let d; d = todo.shift();) { const t0 = performance.now(); let r; try { const v = await d.run(ctx(), optsOf(d, {})); r = { ok: true, t: [v.big, v.unit, v.sub].filter(x => x !== '' && x != null).join(' ').slice(0, 90) || 'OK' }; } catch (e) { r = { ok: false, t: e.message }; } r = { id: d.id, name: d.name, src: d.src, ms: Math.round(performance.now() - t0), ...r }; out.push(r); cb?.(r, out.length, l.length); } }; await Promise.all([one(), one(), one(), one(), one()]);
   return out;
 }

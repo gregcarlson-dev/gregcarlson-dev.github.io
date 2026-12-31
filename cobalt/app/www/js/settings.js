@@ -1,5 +1,5 @@
 import { $, $$, esc, settings, saveSettings, loc, startGps, stopGps, toast, helper, store } from './core.js';
-import { TRANS } from './obd.js'; import { selfTest } from './widgets.js'; import { CATALOG } from './catalog.js';
+import { TRANS } from './obd.js'; import { selfTest } from './widgets.js'; import { TOTAL } from './catalog.js';
 export function openSettings() {
   const s = settings, sel = (k, o) => `<select data-k="${k}">${Object.entries(o).map(([v, t]) => `<option value="${v}" ${String(s[k]) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`, num = (k, a, b, st) => `<input type="number" data-k="${k}" value="${s[k]}" min="${a}" max="${b}" step="${st}">`, row = (t, d, c) => `<label class="set"><div>${t}<small>${d}</small></div>${c}</label>`;
   $('#v-settings').innerHTML = `<div class="bar"><h1>Settings</h1><button class="btn" id="fs">Full screen</button></div><div class="scroll">
@@ -11,7 +11,7 @@ export function openSettings() {
   ${row('Car make', 'Used for recalls, common problems and parts', `<input data-c="make" value="${esc(s.car.make)}">`)}${row('Car model', '', `<input data-c="model" value="${esc(s.car.model)}">`)}${row('Car year', '', `<input data-c="year" inputmode="numeric" value="${s.car.year}">`)}${row('Engine size', 'Liters, used for the fuel estimate', `<input data-c="disp" inputmode="decimal" value="${s.car.disp}">`)}
   <div class="set"><div>Saved API keys<small>Keys are kept only in this browser</small></div><button class="btn" id="kx">Delete keys</button></div>
   <div class="set"><div>Check all sources<small>Calls every key-free API once and shows which ones answered</small></div><button class="btn" id="chk">Run check</button></div><div id="chkr"></div>
-  <p class="credit" style="padding:1rem 0">${CATALOG.length} widgets. Phone helper: ${helper.on ? 'running' + (helper.adb ? ', app control connected' : ', app control not paired') : 'not running'}. Maps © OpenStreetMap contributors, tiles by OpenFreeMap.</p></div>`;
+  <p class="credit" style="padding:1rem 0">${TOTAL} widgets. Phone helper: ${helper.on ? 'running' + (helper.adb ? ', app control connected' : ', app control not paired') : 'not running'}. Maps © OpenStreetMap contributors, tiles by OpenFreeMap.</p></div>`;
 }
 export function initSettings() {
   const r = $('#v-settings'); r.addEventListener('change', e => { const t = e.target, k = t.dataset.k, c = t.dataset.c; if (k) settings[k] = t.type === 'checkbox' ? t.checked : t.type === 'number' ? +t.value || settings[k] : t.value; else if (c) settings.car[c] = c === 'year' || c === 'disp' ? +t.value || settings.car[c] : t.value.trim(); else return; saveSettings(); });

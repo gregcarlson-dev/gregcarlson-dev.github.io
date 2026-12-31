@@ -1,6 +1,6 @@
 // Voice: plain commands, spoken replies, and a typed fallback.
 import { $, esc, say, toast, settings, saveSettings, loc } from './core.js';
-import { board, viewOf, titleOf, addWidget, openSheet, closeSheet, live } from './widgets.js'; import { CATALOG } from './catalog.js';
+import { board, viewOf, titleOf, addWidget, openSheet, closeSheet, live } from './widgets.js'; import { CATALOG, loadMore } from './catalog.js';
 import { search, route } from './map.js'; import { openByName } from './apps.js'; import { ctl } from './music.js'; import { runScan } from './car.js'; import { garage, sound } from './tuner.js'; import { ENGINES } from './dsp.js';
 let go; const tell = t => { say(t); toast(t); };
 const words = s => s.toLowerCase().match(/[a-z0-9]+/g) || [];
@@ -9,7 +9,7 @@ export function command(text) {
   const t = text.trim(), l = t.toLowerCase().replace(/[.?!]$/, ''), s = live.obd; let m;
   if (m = l.match(/^(?:navigate|directions?|take me|drive|go) to (.+)/)) { if (['widgets', 'map', 'music', 'apps', 'car', 'tuner', 'settings'].includes(m[1])) return go(m[1]); go('map'); search(m[1]); return tell('Searching for ' + m[1]); }
   if (m = l.match(/^(?:show|open|go to)(?: the)? (drive|map|music|widgets|tuner|car|apps|settings)$/)) return go(m[1]);
-  if (m = l.match(/^add (?:a |the )?(.+?)(?: widget)?$/)) { const w = best(m[1], CATALOG, x => x.name + ' ' + x.blurb); if (!w) return tell('I couldn’t find a widget for ' + m[1]); addWidget(w.id); go('widgets'); return tell(w.name + ' added'); }
+  if (m = l.match(/^add (?:a |the )?(.+?)(?: widget)?$/)) { const want = m[1]; return loadMore().catch(() => {}).then(() => { const w = best(want, CATALOG, x => x.name + ' ' + x.blurb); if (!w) return tell('I couldn’t find a widget for ' + want); addWidget(w.id); go('widgets'); return tell(w.name + ' added'); }); }
   if (m = l.match(/^(?:open|launch|start) (.+)/)) { if (/engine|tuner|sound/.test(m[1])) { go('tuner'); return sound(true); } return openByName(m[1]).then(n => n ? say('Opening ' + n) : tell('I couldn’t find an app called ' + m[1])); }
   if (/^(next|skip)/.test(l)) return ctl('next'); if (/^(previous|back|last song)/.test(l)) return ctl('previous'); if (/^(pause|play|resume|stop the music)/.test(l)) return ctl('play');
   if (/scan|codes?|check engine/.test(l)) return runScan(true);

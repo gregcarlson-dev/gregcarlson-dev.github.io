@@ -17,6 +17,7 @@ www/js/drive.js
 www/js/dsp.js
 www/js/main.js
 www/js/map.js
+www/js/more.js
 www/js/music.js
 www/js/obd.js
 www/js/settings.js

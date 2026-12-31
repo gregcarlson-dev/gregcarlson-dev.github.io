@@ -20,7 +20,7 @@ A 7-inch car dashboard that runs from an Android phone. It reads the engine over
 
 ## The API widget library
 
-110 widgets in 16 categories, all free: 108 fed by web APIs, and 2 fed by the car itself.
+109 widgets in 16 categories, all free: 107 fed by web APIs, and 2 fed by the car itself.
 
 | Category | Count | Widgets |
 |---|---|---|
@@ -36,7 +36,7 @@ A 7-inch car dashboard that runs from an Android phone. It reads the engine over
 | Music, radio and TV | 5 | Internet radio, On TV tonight, Songs by an artist, DJ mixes, Top charts |
 | Games | 6 | Road trip trivia, PC game deals, Free games right now, Chess puzzle of the day, xkcd comic, Random Magic card |
 | Food | 2 | What’s for dinner, Food recalls |
-| Quotes and facts | 11 | Dad joke, Random advice, Bible verse, Fact of the day, Cat fact, Puns, Conversation starters, Florida Man, this day, Yes or no, Corporate buzzwords, Word lookup |
+| Quotes and facts | 10 | Dad joke, Random advice, Bible verse, Fact of the day, Cat fact, Puns, Conversation starters, Yes or no, Corporate buzzwords, Word lookup |
 | Art and books | 3 | Museum piece, Books people are reading, Latest Nobel Prizes |
 | News and tech | 6 | Tech headlines, Space news, My internet connection, Trending on GitHub, Developer articles, New federal rules |
 | Money | 8 | Crypto prices, Exchange rates, Gold and silver, US inflation, US national debt, Currency converter, Crypto mood, Bitcoin network fees |
@@ -45,7 +45,7 @@ A 7-inch car dashboard that runs from an Android phone. It reads the engine over
 
 ### Where the sources came from
 
-The library was picked from a spreadsheet of 2,996 public APIs, plus a shorter list made for other projects. 93 widgets use a source on those lists. The rest fill gaps with other free sources.
+The library was picked from a spreadsheet of 2,996 public APIs, plus a shorter list made for other projects. 92 widgets use a source on those lists. The rest fill gaps with other free sources.
 
 To make the cut, a source had to be free, show something worth reading at a glance, and send a small reply. Most of the spreadsheet doesn't fit that: developer tools, email checkers, test data, paid services, and APIs that need a server.
 

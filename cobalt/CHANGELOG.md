@@ -4,7 +4,7 @@
 *December 31, 2026*
 
 **New**
-- **110 widgets, up from 41.** New categories for sports, games, food, recalls and alerts, quotes and facts, and art and books.
+- **109 widgets, up from 41.** New categories for sports, games, food, recalls and alerts, quotes and facts, and art and books.
 - Look up any trouble code, see what common repairs cost, check crash test ratings, and find EV chargers and accessible restrooms.
 - Tides, sunset and golden hour, asteroids, solar activity, wildfires, fossils, and the rock under the road.
 - Live scores, your team's next game, free games, song previews, tonight's TV, recipes, inflation, gold and a currency converter.

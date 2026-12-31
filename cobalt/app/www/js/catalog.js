@@ -160,8 +160,8 @@ export const CATALOG = [
 ];
 export const byId = Object.fromEntries(CATALOG.map(w => [w.id, w]));
 // The other half of the library is a separate file, fetched the first time it's needed.
-export const TOTAL = 110;
-const LISTED = new Set('wx-now wx-rain wx-alerts wx-week wx-air wx-radar sky-iss sky-sats sky-tonight sky-aurora sky-launch sky-apod rd-price rd-gas rd-near rd-elev rd-flood car-recall car-complain car-vin car-ebay near-where near-wiki near-quake nat-seen nat-top nat-river ev-tm ev-sg ev-holiday ev-today au-radio nw-tech nw-space nw-joke nw-trivia mo-crypto mo-fx x-code x-cost x-crash x-wc x-cam x-beach x-neo x-solar x-nasa x-storm x-park x-bike x-ip x-zip x-rock x-fossil x-fire x-pet x-team x-league x-score x-nhl x-f1 x-deal x-free x-chess x-xkcd x-mtg x-tv x-song x-mix x-meal x-food x-drug x-advice x-verse x-fact x-cat x-joke x-deep x-florida x-yes x-buzz x-word x-obs x-shabbat x-book x-nobel x-git x-dev x-fed x-cpi x-debt x-conv x-btc'.split(' ')), mark = l => l.forEach(w => { w.listed = LISTED.has(w.id); });
+export const TOTAL = 109;
+const LISTED = new Set('wx-now wx-rain wx-alerts wx-week wx-air wx-radar sky-iss sky-sats sky-tonight sky-aurora sky-launch sky-apod rd-price rd-gas rd-near rd-elev rd-flood car-recall car-complain car-vin car-ebay near-where near-wiki near-quake nat-seen nat-top nat-river ev-tm ev-sg ev-holiday ev-today au-radio nw-tech nw-space nw-joke nw-trivia mo-crypto mo-fx x-code x-cost x-crash x-wc x-cam x-beach x-neo x-solar x-nasa x-storm x-park x-bike x-ip x-zip x-rock x-fossil x-fire x-pet x-team x-league x-score x-nhl x-f1 x-deal x-free x-chess x-xkcd x-mtg x-tv x-song x-mix x-meal x-food x-drug x-advice x-verse x-fact x-cat x-joke x-deep x-yes x-buzz x-word x-obs x-shabbat x-book x-nobel x-git x-dev x-fed x-cpi x-debt x-conv x-btc'.split(' ')), mark = l => l.forEach(w => { w.listed = LISTED.has(w.id); });
 mark(CATALOG); let more;
 export const loadMore = () => more ||= import('./more.js').then(m => { mark(m.MORE); m.MORE.forEach(w => { CATALOG.push(w); byId[w.id] = w; }); }).catch(e => { more = null; throw e; });
 

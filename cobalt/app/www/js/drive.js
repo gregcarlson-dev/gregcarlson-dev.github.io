@@ -1,39 +1,60 @@
-// The tachometer band and the Drive screen.
-import { $, esc, settings, on, clamp } from './core.js';
-import { card, inst, slots, showWidget } from './widgets.js';
+// The rev counter band and the Drive screen.
+import { $, esc, settings, on, emit, clamp } from './core.js';
+import { card, inst, slots, showWidget, layout, drive, KINDS, save, board, titleOf, openSheet, closeSheet } from './widgets.js';
 export const disp = { rpm: 0, mph: 0, peak: 0, peakT: 0 };
 let cv, g, W, H, geom, theme = {};
 const MAX = 7000;
+// Relaxed green, then yellow, orange and hot red. t is 0 at idle and 1 at the shift light.
+const HEAT = [[0, 46, 204, 128], [.38, 126, 214, 78], [.56, 250, 212, 50], [.76, 255, 138, 24], [.93, 255, 62, 40], [1, 255, 28, 28]];
+export function heat(t) { t = clamp(t, 0, 1); let i = 1; while (i < HEAT.length - 1 && t > HEAT[i][0]) i++; const a = HEAT[i - 1], b = HEAT[i], k = clamp((t - a[0]) / (b[0] - a[0]), 0, 1); return [1, 2, 3].map(n => Math.round(a[n] + (b[n] - a[n]) * k)); }
+export const revLevel = r => clamp((r - 700) / Math.max(1000, settings.shift - 700), 0, 1.05);
 export function initTach() { cv = $('#tach'); g = cv.getContext('2d'); new ResizeObserver(size).observe(cv); on('theme', () => { theme = {}; size(); }); }
 function size() {
   const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; if (!W) return; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
   const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim(), rem = parseFloat(cs.fontSize);
-  theme = { lit: v('--lit'), un: v('--un'), rem }; const slim = H < rem * 6, tall = innerHeight > innerWidth;
+  theme = { un: v('--un'), rem }; const slim = H < rem * 6, tall = innerHeight > innerWidth;
   // The band runs flat along the bottom left, sweeps up, then runs flat across the top and widens toward the redline.
-  const n = tall ? 70 : 140, x0 = slim ? 0 : rem * (tall ? 1.25 : 9.4), x1 = W - (slim ? 0 : rem * 1.25), cells = [];
-  for (let i = 0; i < n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, s = clamp((t - (tall ? .02 : .1)) / (tall ? .5 : .33), 0, 1), e = s * s * (3 - 2 * s), hh = slim ? rem * .4 : rem * (1.2 + 2.5 * t), b = slim ? H : (tall ? rem * 10.2 : rem * 9.7) - (tall ? rem * 3 : rem * 4.6) * e; cells.push([x, b - hh, (x1 - x0) / n * (slim ? 1 : .68), hh, t * MAX, b]); }
+  const n = tall ? 70 : 140, x0 = slim ? 0 : rem * (tall ? 1.25 : 13), x1 = W - (slim ? 0 : rem * 1.25), cells = [];
+  for (let i = 0; i < n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, s = clamp((t - (tall ? .02 : .06)) / (tall ? .5 : .33), 0, 1), e = s * s * (3 - 2 * s), hh = slim ? rem * .62 : rem * (1.2 + 2.5 * t), b = slim ? H : (tall ? rem * 10.2 : rem * 9.7) - (tall ? rem * 3 : rem * 4.6) * e; cells.push([x, b - hh, (x1 - x0) / n * (slim ? 1 : .68), hh, t * MAX, b]); }
   geom = { cells, x0, x1, slim, rem, tall }; draw(true);
 }
-let last = '';
+let last = '', edge;
 export function draw(force) {
-  if (!geom || !W) return; const r = clamp(disp.show ?? disp.rpm, 0, MAX), key = Math.round(r / 12) + '|' + Math.round(disp.peak / 50) + '|' + (r > settings.shift ? (Date.now() / 90 | 0) % 2 : ''); if (!force && key === last) return; last = key;
-  const { cells, slim, rem, tall } = geom, flash = r > settings.shift && (Date.now() / 90 | 0) % 2; g.clearRect(0, 0, W, H);
-  for (const [x, y, w, h, v] of cells) { const on = v < r && r > 60, red = v >= 6200; g.fillStyle = on ? (flash || red ? '#FF4032' : v > 5000 ? '#FFB000' : theme.lit) : slim ? 'transparent' : red ? 'rgba(255,80,65,.5)' : theme.un; g.fillRect(x, y, w, h); }
+  if (!geom || !W) return; const r = clamp(disp.show ?? disp.rpm, 0, disp.max || MAX), top = disp.max || MAX, shift = disp.max ? disp.max * .93 : settings.shift, over = r > shift, blink = over && (Date.now() / 90 | 0) % 2, key = Math.round(r / 12) + '|' + Math.round(disp.peak / 50) + '|' + (over ? blink : '') + top; if (!force && key === last) return; last = key;
+  const { cells, slim, rem, tall } = geom, lvl = clamp((r - 700) / (shift - 700), 0, 1), c = heat(lvl), hot = `rgb(${c})`; g.clearRect(0, 0, W, H);
+  for (const [x, y, w, h, v0] of cells) {
+    const v = v0 / MAX * top, lit = v < r && r > 60, red = v >= shift;
+    // Everything lit takes the current color; the tail runs a little cooler so the climb is easy to see.
+    if (lit) { const k = clamp(1 - (r - v) / top * .55, .45, 1), q = heat(lvl * k); g.fillStyle = blink ? '#fff' : `rgb(${q})`; } else g.fillStyle = red ? 'rgba(255,70,55,.45)' : slim ? 'rgba(127,140,170,.22)' : theme.un;
+    g.fillRect(x, y, w + (slim ? .5 : 0), h);
+  }
+  const e = edge ||= $('#edge'), a = settings.edge === false ? 0 : clamp((lvl - .6) / .4, 0, 1); e.style.opacity = a * (blink ? .55 : .9); if (a) e.style.setProperty('--hot', hot); $('#rpm').style.color = lvl > .56 ? hot : '';
   if (slim) return;
-  const pk = cells.find(c => c[4] >= disp.peak); if (disp.peak > 900 && pk) { g.fillStyle = '#FFB000'; g.fillRect(pk[0], pk[1] - rem * .3, Math.max(3, pk[2]), pk[3] + rem * .3); }
-  g.font = `700 ${rem * (tall ? 1.1 : 1.35)}px Saira`; g.textAlign = 'center';
-  for (let k = 0; k <= 7; k++) { const c = cells[Math.min(cells.length - 1, Math.round(k * 1000 / MAX * cells.length))]; g.fillStyle = k * 1000 <= r ? '#fff' : k >= 6 ? '#FF8A7D' : 'rgba(255,255,255,.72)'; g.fillText(k, c[0] + (k === 7 ? -rem * .3 : c[2] / 2), c[1] - rem * .38); }
+  const pk = cells.find(c => c[4] / MAX * top >= disp.peak); if (disp.peak > 900 && pk) { g.fillStyle = '#fff'; g.fillRect(pk[0], pk[1] - rem * .3, Math.max(3, pk[2]), pk[3] + rem * .3); }
+  g.font = `700 ${rem * (tall ? 1.1 : 1.35)}px Saira`; g.textAlign = 'center'; const step = top > 12000 ? 3 : top > 9500 ? 2 : 1;
+  for (let k = 0; k * 1000 <= top; k += step) { const i = Math.min(cells.length - 1, Math.round(k * 1000 / top * cells.length)), c = cells[i]; g.fillStyle = k * 1000 <= r ? '#fff' : k * 1000 >= shift - 300 ? '#FF8A7D' : 'rgba(255,255,255,.72)'; g.fillText(k, c[0] + (i === cells.length - 1 ? -rem * .3 : c[2] / 2), c[1] - rem * .38); }
 }
-const slotHtml = n => { const w = inst(slots[n]); return w ? `<article class="wg w" data-slot="${n}" tabindex="0" role="button">${card(w, 'd')}</article>` : `<button class="none" data-go="widgets">Open a widget and choose “Put on Drive”</button>`; };
+const slotHtml = n => { const w = inst(slots()[n]); return w ? `<article class="wg w" data-slot="${n}" tabindex="0" role="button">${card(w, 'd')}</article>` : `<button class="none" data-empty="${n}">Add a widget here</button>`; };
+const VIT = `<div class="vit"><div id="v-cool"><span>Coolant</span><b>–</b></div><div id="v-bat"><span>Battery</span><b>–</b></div><div id="v-load"><span>Engine load</span><b>–</b></div><div id="v-fuel"><span>Fuel</span><b>–</b></div><div id="v-trip"><span>Trip</span><b>–</b></div></div>`;
+let drawn = '';
+export function paintDrive() {
+  const r = $('#v-drive'), l = layout(), n = KINDS[l.kind].n, key = l.kind; r.dataset.kind = l.kind;
+  if (drawn !== key) { drawn = key; r.innerHTML = `<div class="speed"><b id="spd">0</b><div>mph<span id="mpg"></span></div></div>${n ? `<div class="slots n${n}">${[...Array(n)].map((_, i) => `<div class="slot" id="s${i}"></div>`).join('')}</div>` : ''}${VIT}<div class="dots"></div>`; }
+  for (let i = 0; i < n; i++) $('#s' + i).innerHTML = slotHtml(i);
+  $('.dots', r).innerHTML = drive.list.length > 1 ? drive.list.map((x, i) => `<button data-ly="${i}" class="${i === drive.cur ? 'on' : ''}" aria-label="${esc(x.name)}"></button>`).join('') : '';
+}
+export function setLayout(i) { drive.cur = (i + drive.list.length) % drive.list.length; save(); emit('layout', layout()); }
+function chooser(n) { // fill one spot from the widgets you already have
+  openSheet(`<h2>Choose a widget</h2><p class="meta">For the ${KINDS[layout().kind].spots[n]} spot</p><div class="rows">${board.map(w => `<button class="row" data-w1="${w.i}"><span><b>${esc(titleOf(w))}</b></span></button>`).join('')}</div><button class="btn" data-lib>Browse the library</button>`);
+  $('#sheet').onclick = e => { const b = e.target.closest('[data-w1]'); if (b) { layout().slots = layout().slots.map(s => s === b.dataset.w1 ? null : s); layout().slots[n] = b.dataset.w1; save(); return closeSheet(); } if (e.target.closest('[data-lib]')) { closeSheet(); return emit('open', 'widgets'); } if (e.target.id === 'sheet' || e.target.closest('[data-s]')) closeSheet(); };
+}
 export function initDrive() {
-  const r = $('#v-drive');
-  r.innerHTML = `<div class="speed"><b id="spd">0</b><div>mph<span id="mpg"></span></div></div><div class="slot" id="s0"></div><div class="slot" id="s1"></div>
-  <div class="vit"><div id="v-cool"><span>Coolant</span><b>–</b></div><div id="v-bat"><span>Battery</span><b>–</b></div><div id="v-load"><span>Engine load</span><b>–</b></div><div id="v-fuel"><span>Fuel</span><b>–</b></div><div id="v-trip"><span>Trip</span><b>–</b></div></div>`;
-  const paint = () => { $('#s0').innerHTML = slotHtml(0); $('#s1').innerHTML = slotHtml(1); }; paint(); on('board', paint);
-  on('widget', i => slots.forEach((s, n) => { if (s === i && inst(i)) { const e = $(`[data-slot="${n}"]`, r); if (e) e.innerHTML = card(inst(i), 'd'); } }));
-  r.addEventListener('click', e => { const s = e.target.closest('[data-slot]'); if (s) { const w = inst(slots[s.dataset.slot]); if (w) showWidget(w.id, w); } });
+  const r = $('#v-drive'); paintDrive(); on('board', paintDrive); let x0 = null;
+  on('widget', i => slots().forEach((s, n) => { if (s === i && inst(i)) { const e = $(`[data-slot="${n}"]`, r); if (e) e.innerHTML = card(inst(i), 'd'); } }));
+  r.addEventListener('click', e => { const s = e.target.closest('[data-slot]'), m = e.target.closest('[data-empty]'), d = e.target.closest('[data-ly]'); if (d) return setLayout(+d.dataset.ly); if (m) return chooser(+m.dataset.empty); if (s) { const w = inst(slots()[s.dataset.slot]); if (w) showWidget(w.id, w); } });
+  r.addEventListener('pointerdown', e => { x0 = [e.clientX, e.clientY]; }); r.addEventListener('pointerup', e => { if (!x0) return; const dx = e.clientX - x0[0], dy = e.clientY - x0[1]; x0 = null; if (Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy) * 2) setLayout(drive.cur + (dx < 0 ? 1 : -1)); });
 }
-const setv = (id, v, u, warn) => { const e = $('#' + id); $('b', e).innerHTML = v == null ? '–' : esc(v) + (u ? `<small>${u}</small>` : ''); e.classList.toggle('warn', !!warn); };
+const setv = (id, v, u, warn) => { const e = $('#' + id); if (!e) return; $('b', e).innerHTML = v == null ? '–' : esc(v) + (u ? `<small>${u}</small>` : ''); e.classList.toggle('warn', !!warn); };
 export function vitals(s, trip, mpg) {
   const f = s.coolant == null ? null : Math.round(s.coolant * 1.8 + 32);
   setv('v-cool', f, '°F', f >= settings.warnCoolant); setv('v-bat', s.volts?.toFixed(1), 'V', s.volts && s.volts < settings.warnVolt); setv('v-load', s.load == null ? null : Math.round(s.load), '%');

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cobalt Head Unit phone helper (runs in Termux). Version 1.2.0
+"""Cobalt Head Unit phone helper (runs in Termux). Version 1.3.0
 
 Serves the dashboard at http://127.0.0.1:8080 and gives it the few things a web page can't do alone:
 list and open apps, control phone music, reach WiFi OBD adapters, and fetch the API sources that block web pages.
@@ -13,7 +13,7 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-VERSION = '1.2.0'
+VERSION = '1.3.0'
 HOME = os.environ.get('COBALT_HOME', os.path.expanduser('~/cobalt')); WWW = os.path.join(HOME, 'www')
 PORT = int(os.environ.get('COBALT_PORT', '8080')); HOSTS = {f'127.0.0.1:{PORT}', f'localhost:{PORT}'}
 ALLOW = {'aa.usno.navy.mil', 'api-v2.hearthis.at', 'api-web.nhle.com', 'api.adsb.lol', 'api.adviceslip.com', 'api.alternative.me', 'api.bls.gov', 'api.chess.com', 'api.citybik.es', 'api.datamuse.com', 'api.dictionaryapi.dev', 'api.fda.gov', 'api.fiscaldata.treasury.gov', 'api.github.com', 'api.gold-api.com', 'api.jolpi.ca', 'api.nobelprize.org', 'api.scryfall.com', 'api.sunrisesunset.io', 'api.thecatapi.com', 'api.tidesandcurrents.noaa.gov', 'api.tvmaze.com', 'api.zippopotam.us', 'bible-api.com', 'catfact.ninja', 'commons.wikimedia.org', 'corporatebs-generator.sameerkumar.website', 'corquaid.github.io', 'dev.to', 'developer.nlr.gov', 'developer.nps.gov', 'dog.ceo', 'en.wikivoyage.org', 'game.dientuductho.com', 'images-api.nasa.gov', 'ipwho.is', 'itunes.apple.com', 'livetrafficcam.com', 'macrostrat.org', 'marine-api.open-meteo.com', 'mempool.space', 'oilandmiles.com', 'open.er-api.com', 'openaccess-api.clevelandart.org', 'openlibrary.org', 'paleobiodb.org', 'randomfox.ca', 'rss.applemarketingtools.com', 'services3.arcgis.com', 'sportscore.com', 'statsapi.mlb.com', 'uselessfacts.jsph.pl', 'v2.jokeapi.dev', 'www.cheapshark.com', 'www.federalregister.gov', 'www.fema.gov', 'www.gamerpower.com', 'www.hebcal.com', 'www.nhc.noaa.gov', 'www.refugerestrooms.org', 'www.saferproducts.gov', 'www.themealdb.com', 'www.thesportsdb.com', 'xkcd.com', 'yesno.wtf',
@@ -160,6 +160,28 @@ def fetch(url, data=None, headers=None):
     except Exception: raise Oops(502, 'The source couldn’t be reached.')
 
 
+class NoFollow(HTTPRedirectHandler):
+    def redirect_request(self, *a, **k): return None
+
+
+def icy(u):  # the song name a radio stream sends inside its audio
+    p = urlparse(u)
+    if p.scheme not in ('http', 'https') or not p.hostname: raise Oops(400, 'That isn’t a radio address.')
+    try: ips = {i[4][0] for i in socket.getaddrinfo(p.hostname, p.port or 443)}
+    except OSError: raise Oops(502, 'That station can’t be reached.')
+    if any(not ipaddress.ip_address(i).is_global for i in ips): raise Oops(403, 'That address isn’t a public radio station.')
+    try:
+        with build_opener(NoFollow).open(Request(u, headers={'Icy-MetaData': '1', 'User-Agent': 'CobaltHeadUnit/' + VERSION}), timeout=8) as r:
+            n = int(r.headers.get('icy-metaint') or 0)
+            if not 0 < n <= 65536: return {'title': ''}
+            for _ in range(3):
+                r.read(n); size = r.read(1); b = r.read(size[0] * 16) if size and size[0] else b''
+                m = re.search(rb"StreamTitle='(.*?)';", b, re.S)
+                if m: return {'title': m.group(1).decode('utf-8', 'replace').strip()[:200]}
+    except (OSError, ValueError): pass
+    return {'title': ''}
+
+
 def ebay(d):
     cid, sec, q = str(d.get('id', '')), str(d.get('secret', '')), str(d.get('q', ''))[:100]
     if not (cid and sec and q): raise Oops(400, 'Add your eBay keys and a part to search.')
@@ -240,7 +262,7 @@ class H(SimpleHTTPRequestHandler):
             if not d: raise Oops(404, 'No icon.')
             return 200, d, 'image/png' if d[:4] == b'\x89PNG' else 'image/webp'
         def prox(): check(q.get('u', '')); c, ct, b = fetch(q['u']); return c, b, ct
-        fn = {'health': lambda: {'ok': True, 'version': VERSION, 'adb': bool(device())}, 'apps': lambda: {'apps': apps()}, 'icon': pic, 'media': lambda: parse_media(sh('dumpsys', 'media_session')), 'proxy': prox}.get(p)
+        fn = {'health': lambda: {'ok': True, 'version': VERSION, 'adb': bool(device())}, 'apps': lambda: {'apps': apps()}, 'icon': pic, 'media': lambda: parse_media(sh('dumpsys', 'media_session')), 'proxy': prox, 'icy': lambda: icy(q.get('u', ''))}.get(p)
         self.handle_api(fn, p == 'icon') if fn else self.out(404, {'error': 'Not found.'})
     def do_POST(self):
         try: d = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length', 0)), 20000)) or b'{}'); assert isinstance(d, dict)

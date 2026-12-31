@@ -1,24 +1,46 @@
 // Map: OpenFreeMap tiles, Photon search, OSRM route preview, RainViewer radar. Turn-by-turn hands off to Google Maps or Waze.
-import { $, esc, loc, on, startGps, toast, miles, compass, bearing } from './core.js';
-import { get } from './widgets.js'; import { geocode } from './catalog.js'; import { garage } from './tuner.js';
+import { $, esc, loc, on, startGps, store, toast, miles, compass, bearing } from './core.js';
+import { get } from './widgets.js'; import { geocode } from './catalog.js'; 
 let map, me, dest, follow = true, radar = false, ready = false;
-const style = () => 'https://tiles.openfreemap.org/styles/' + (document.documentElement.dataset.theme === 'day' ? 'liberty' : 'dark');
+const night = () => document.documentElement.dataset.theme !== 'day';
+let base, d3 = store.get('map3d', true);
+// One detailed style for day, recolored here for night: bright roads and labels on deep blue, with solid 3D buildings.
+async function style() {
+  base ||= await get('https://tiles.openfreemap.org/styles/liberty'); const s = structuredClone(base), dark = night();
+  s.layers = s.layers.filter(l => !(l['source-layer'] === 'building' && l.type === 'fill-extrusion') && !/ne2|natural_earth/.test(l.id + (l.source || '')));
+  if (dark) for (const l of s.layers) {
+    const src = l['source-layer'] || '', id = l.id, p = l.paint ||= {}, f = JSON.stringify(l.filter || '') + id; delete p['fill-pattern']; delete p['background-pattern'];
+    if (l.type === 'background') p['background-color'] = '#101a33';
+    else if (l.type === 'fill') { p['fill-color'] = /water/.test(src) ? '#1c4f8f' : /park/.test(src) || /wood|grass|park|cemet|pitch|golf/.test(f) ? '#17402f' : /building/.test(src) ? '#2a3a66' : /ice|sand/.test(f) ? '#33405f' : /aeroway/.test(src) ? '#26345c' : '#182546'; delete p['fill-outline-color']; if (/building/.test(src)) p['fill-outline-color'] = '#3d5291'; p['fill-opacity'] = 1; }
+    else if (l.type === 'line') {
+      if (/waterway/.test(src)) p['line-color'] = '#2f6db8'; else if (/boundary/.test(src)) p['line-color'] = '#8d9bc7';
+      else if (/transportation/.test(src)) p['line-color'] = /casing/.test(id) ? '#0a1125' : /motorway/.test(f) ? '#ffb545' : /trunk|primary/.test(f) ? '#ffd98a' : /secondary|tertiary/.test(f) ? '#c9d6f5' : /rail|transit/.test(f) ? '#6c7cab' : /path|pedestrian|footway/.test(f) ? '#5d70a6' : '#8194c9';
+      else if (/park|landcover/.test(src)) p['line-color'] = '#2d6b4d';
+    } else if (l.type === 'symbol') { const water = /water/.test(src); p['text-color'] = water ? '#a9d2ff' : /poi/.test(src) ? '#b9e6c9' : '#ffffff'; p['text-halo-color'] = '#0a1125'; p['text-halo-width'] = 1.8; p['text-halo-blur'] = 0; if (/transportation_name/.test(src) && !/shield/.test(id)) p['text-color'] = '#eaf0ff'; }
+  }
+  const c = dark ? ['#33467c', '#4a62a6', '#7d97de'] : ['#dcd9d2', '#cfcabf', '#b9c6da'], h = ['coalesce', ['get', 'render_height'], 6], at = s.layers.findIndex(l => l.type === 'symbol');
+  if (d3) s.layers.splice(at < 0 ? s.layers.length : at, 0, { id: 'b3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 13.5, filter: ['!=', ['get', 'hide_3d'], true], paint: { 'fill-extrusion-color': ['interpolate', ['linear'], h, 0, c[0], 25, c[1], 160, c[2]], 'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 13.5, 0, 14.6, h], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': .94, 'fill-extrusion-vertical-gradient': true } });
+  s.light = { anchor: 'viewport', color: dark ? '#cfdcff' : '#ffffff', intensity: dark ? .45 : .35, position: [1.3, 210, 35] };
+  s.sky = dark ? { 'sky-color': '#060b1c', 'horizon-color': '#24376e', 'fog-color': '#101a33', 'sky-horizon-blend': .6, 'horizon-fog-blend': .6, 'fog-ground-blend': .5 } : { 'sky-color': '#8ec5ff', 'horizon-color': '#e8f3ff', 'fog-color': '#eef3f8', 'sky-horizon-blend': .6, 'horizon-fog-blend': .6, 'fog-ground-blend': .6 };
+  return s;
+}
 const load = (tag, a) => new Promise((ok, no) => { const e = Object.assign(document.createElement(tag), a); e.onload = ok; e.onerror = () => no(new Error('The map files didn’t load.')); document.head.append(e); });
-export async function openMap() {
-  if (map) { map.resize(); return; } const r = $('#v-map');
-  if (!$('.mapui', r)) { r.innerHTML = `<div id="mapc"></div><form class="mapui"><input type="search" id="mq" placeholder="Search a place or address" aria-label="Search a place or address" autocomplete="off"><div class="mapres" id="mr"></div></form><div class="mapbtn"><button class="btn on" id="mf">Follow</button><button class="btn" id="mrad">Radar</button></div>`; bind(r); }
-  try { await Promise.all([load('link', { rel: 'stylesheet', href: 'vendor/maplibre-gl.css' }), load('script', { src: 'vendor/maplibre-gl.js' })]); map = new maplibregl.Map({ container: 'mapc', style: style(), center: [loc.lon, loc.lat], zoom: 12.5, pitch: 40, attributionControl: { compact: false } }); }
-  catch (e) { map = null; $('#mapc').innerHTML = `<p class="empty" style="padding:6rem 2rem">The map needs 3D graphics, which this browser has turned off. Search and directions still work.</p>`; return; }
-  const el = document.createElement('div'); el.innerHTML = `<svg width="44" height="44" viewBox="0 0 44 44" style="display:block"><path d="M22 4 36 38 22 31 8 38Z" fill="${garage.paint}" stroke="#fff" stroke-width="3"/></svg>`; me = new maplibregl.Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat([loc.lon, loc.lat]).addTo(map);
+let opening; export const openMap = () => map ? map.resize() : opening ||= start().finally(() => { opening = null; });
+async function start() {
+  const r = $('#v-map');
+  if (!$('.mapui', r)) { r.innerHTML = `<div id="mapc"></div><form class="mapui"><input type="search" id="mq" placeholder="Search a place or address" aria-label="Search a place or address" autocomplete="off"><div class="mapres" id="mr"></div></form><div class="mapbtn"><button class="btn on" id="mf">Follow</button><button class="btn opt ${d3 ? 'on' : ''}" id="m3">3D</button><button class="btn opt" id="mrad">Radar</button><div class="zm"><button class="btn" id="mz1" aria-label="Zoom in">+</button><button class="btn" id="mz0" aria-label="Zoom out">−</button></div></div>`; bind(r); }
+  try { await Promise.all([load('link', { rel: 'stylesheet', href: 'vendor/maplibre-gl.css' }), load('script', { src: 'vendor/maplibre-gl.js' })]); map = new maplibregl.Map({ container: 'mapc', style: await style(), center: [loc.lon, loc.lat], zoom: d3 ? 15.4 : 13, pitch: d3 ? 58 : 0, maxPitch: 75, antialias: devicePixelRatio < 2, attributionControl: { compact: false } }); }
+  catch (e) { map = null; $('#mapc').innerHTML = `<p class="empty" style="padding:6rem 2rem">${window.maplibregl && base ? 'The map needs 3D graphics, which this browser has turned off. Search and directions still work.' : 'The map couldn’t load. Check the connection, then open this screen again.'}</p>`; return; }
+  const el = document.createElement('div'); el.innerHTML = `<svg width="56" height="56" viewBox="0 0 44 44" style="display:block;filter:drop-shadow(0 2px 5px rgba(0,0,0,.6))"><path d="M22 4 36 38 22 31 8 38Z" fill="#1F6BFF" stroke="#fff" stroke-width="3"/></svg>`; me = new maplibregl.Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat([loc.lon, loc.lat]).addTo(map);
   map.on('styledata', () => { ready = true; line(); rad(); }); map.on('dragstart', () => setFollow(false)); if (loc.demo) $('#mr').innerHTML = `<button class="row" data-gps="1"><span><b>Turn on location</b><small>The map shows ${esc(loc.name)} until then</small></span></button>`;
 }
-const setFollow = v => { follow = v && !!map; $('#mf')?.classList.toggle('on', follow); if (follow) map.easeTo({ center: [loc.lon, loc.lat], zoom: Math.max(map.getZoom(), 13) }); };
+const setFollow = v => { follow = v && !!map; $('#mf')?.classList.toggle('on', follow); if (follow) map.easeTo({ center: [loc.lon, loc.lat], zoom: Math.max(map.getZoom(), d3 ? 15.4 : 13), pitch: d3 ? 58 : 0 }); };
 on('loc', l => { if (!map) return; me.setLngLat([l.lon, l.lat]); if (l.heading != null && !isNaN(l.heading)) me.setRotation(l.heading); if (follow) map.easeTo({ center: [l.lon, l.lat], bearing: l.gpsMph > 8 && l.heading != null ? l.heading : map.getBearing(), duration: 900 }); });
-on('theme', () => { if (map) { ready = false; map.setStyle(style()); } });
+const restyle = async () => { if (!map) return; const s = await style().catch(() => null); if (s) { ready = false; map.setStyle(s, { diff: false }); } }; on('theme', restyle);
 function bind(r) {
   let t; const go = async full => { const q = $('#mq').value.trim(); if (q.length < 3) { $('#mr').innerHTML = ''; return; } try { show(await geocode({ get, lat: loc.lat, lon: loc.lon }, q, { backup: full === true })); } catch (e) { if (full !== true) return $('#mr').innerHTML = '<p class="msg" style="padding:1rem 0">Press Enter to search</p>'; $('#mr').innerHTML = `<p class="msg" style="padding:1rem 0">${esc(e.message)}</p>`; } };
   $('#mq').addEventListener('input', () => { clearTimeout(t); t = setTimeout(go, 450); }); $('.mapui', r).addEventListener('submit', e => { e.preventDefault(); clearTimeout(t); go(true); $('#mq').blur(); });
-  $('#mf').onclick = () => setFollow(!follow); $('#mrad').onclick = () => { radar = !radar; $('#mrad').classList.toggle('on', radar); rad(true); };
+  $('#mf').onclick = () => setFollow(!follow); $('#m3').onclick = () => { d3 = !d3; store.set('map3d', d3); $('#m3').classList.toggle('on', d3); restyle(); map?.easeTo({ pitch: d3 ? 58 : 0, zoom: d3 ? Math.max(15.4, map.getZoom()) : map.getZoom() }); }; $('#mz1').onclick = () => map?.zoomIn(); $('#mz0').onclick = () => map?.zoomOut(); new ResizeObserver(() => map?.resize()).observe(r); $('#mrad').onclick = () => { radar = !radar; $('#mrad').classList.toggle('on', radar); rad(true); };
   $('#mr').addEventListener('click', e => { const b = e.target.closest('button,a'); if (!b) return; if (b.dataset.gps) return startGps().then(() => { $('#mr').innerHTML = ''; setFollow(true); }).catch(x => toast(x.message, true)); if (b.dataset.n) route(found[b.dataset.n]); if (b.dataset.clr) { dest = null; $('#mr').innerHTML = ''; $('#mq').value = ''; line(); setFollow(true); } });
 }
 let found = []; function show(l) { found = l; $('#mr').innerHTML = l.map((p, i) => `<button class="row" data-n="${i}"><span><b>${esc(p.name)}</b><small>${esc(p.s)}</small></span><em>${miles(loc.lat, loc.lon, p.lat, p.lon).toFixed(1)} mi ${compass(bearing(loc.lat, loc.lon, p.lat, p.lon))}</em></button>`).join('') || '<p class="msg" style="padding:1rem 0">Nothing found. Try a fuller address.</p>'; }

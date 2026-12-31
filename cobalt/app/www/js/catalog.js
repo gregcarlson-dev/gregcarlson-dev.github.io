@@ -166,8 +166,8 @@ mark(CATALOG); let more;
 export const loadMore = () => more ||= import('./more.js').then(m => { mark(m.MORE); m.MORE.forEach(w => { CATALOG.push(w); byId[w.id] = w; }); }).catch(e => { more = null; throw e; });
 
 export async function stations(c, o) {
-  const p = q({ hidebroken: true, order: 'clickcount', reverse: true, limit: 60, countrycode: 'US', ...(o.name ? { name: o.name } : { tag: o.tag }) }); let e;
+  const p = q({ hidebroken: true, order: 'clickcount', reverse: true, limit: 60, countrycode: 'US', ...(o.near ? { geo_lat: o.near.lat, geo_long: o.near.lon, geo_distance: 90000, limit: 80 } : o.name ? { name: o.name } : { tag: o.tag }) }); let e;
   for (const h of ['all', 'de1', 'de2', 'fi1']) try {
-    const seen = new Set(); return (await c.get(`https://${h}.api.radio-browser.info/json/stations/search?${p}`)).filter(s => /^https:/.test(s.url_resolved) && !s.hls && !seen.has(s.name.trim().toLowerCase()) && seen.add(s.name.trim().toLowerCase())).map(s => ({ name: s.name.trim(), url: s.url_resolved, img: safeUrl(s.favicon), state: s.state, country: s.country, bitrate: s.bitrate }));
+    const seen = new Set(); return (await c.get(`https://${h}.api.radio-browser.info/json/stations/search?${p}`)).filter(s => /^https:/.test(s.url_resolved) && !s.hls && !seen.has(s.name.trim().toLowerCase()) && seen.add(s.name.trim().toLowerCase())).map(s => ({ name: s.name.trim(), url: s.url_resolved, img: safeUrl(s.favicon), state: s.state, country: s.country, bitrate: s.bitrate, lat: s.geo_lat, lon: s.geo_long }));
   } catch (x) { e = x; } throw e;
 }

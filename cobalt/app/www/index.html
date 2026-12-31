@@ -12,13 +12,14 @@
   <div class="st"><b id="clk"></b><span id="tmp"></span><button id="link" data-go="car"><i></i><span>Not connected</span></button></div>
   <div class="mini" aria-hidden="true"><b id="mspd">0</b><small>mph</small></div>
   <div class="rp"><b id="rpm">0</b><small>rpm</small><span id="gear"></span></div>
-  <div class="tb"><button id="mic" aria-label="Voice"><span id="mica"></span><svg viewBox="0 0 24 24"><path d="M12 3a3.5 3.5 0 0 1 3.5 3.5v5a3.5 3.5 0 0 1-7 0v-5A3.5 3.5 0 0 1 12 3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button><button id="gearb" aria-label="Settings" data-go="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button></div>
+  <div class="tb"><button id="mic" aria-label="Voice"><span id="mica"></span><svg viewBox="0 0 24 24"><path d="M12 3a3.5 3.5 0 0 1 3.5 3.5v5a3.5 3.5 0 0 1-7 0v-5A3.5 3.5 0 0 1 12 3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button><button id="layb" aria-label="Edit this layout"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 10h16M11 10v10"/></svg></button><button id="gearb" aria-label="Settings" data-go="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button></div>
 </header>
-<div id="alert" role="alert" hidden></div>
+<div id="edge" aria-hidden="true"></div><div id="alert" role="alert" hidden></div>
 <main>
   <section id="v-drive" class="view"></section><section id="v-map" class="view" hidden></section><section id="v-music" class="view" hidden></section>
   <section id="v-widgets" class="view" hidden></section><section id="v-tuner" class="view" hidden></section><section id="v-car" class="view" hidden></section>
   <section id="v-apps" class="view" hidden></section><section id="v-settings" class="view" hidden></section>
+  <div id="grip" hidden><button data-g="l" aria-label="Expand the left side">▶</button><i></i><button data-g="r" aria-label="Expand the right side">◀</button></div>
 </main>
 <nav id="dock" aria-label="Main">
   <button data-go="drive"><svg viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 15l4.5-5.5"/></svg>Drive</button>
@@ -28,7 +29,8 @@
   <button data-go="tuner"><svg viewBox="0 0 24 24"><path d="M13 2 5 13.5h6L10 22l8.5-12h-6z"/></svg>Tuner</button>
   <button data-go="car"><svg viewBox="0 0 24 24"><path d="M3 16v-4l2-5h14l2 5v4zM5 16v3m14-3v3M3.5 12h17"/></svg>Car</button>
   <button data-go="apps"><svg viewBox="0 0 24 24"><path d="M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z"/></svg>Apps</button>
+  <button id="splitb"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM12 5v14"/></svg><span>Split</span></button>
 </nav>
-<div id="sheet" hidden></div><div id="toast" role="status"></div>
+<div id="pip" hidden></div><div id="sheet" hidden></div><div id="toast" role="status"></div>
 <script src="vendor/satellite.min.js" defer></script><script type="module" src="js/main.js"></script>
 </body></html>

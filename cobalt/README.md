@@ -115,6 +115,6 @@ bash <(curl -fsSL https://gregcarlson-dev.github.io/cobalt/setup.sh)
 
 ## Credits
 
-Engine loops were rendered with [Engine Sim](https://github.com/ange-yaghi/engine-sim) by Ange Yaghi (MIT). The detailed car is [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) by Eric Chadwick, Darmstadt Graphics Group and Unity Fan ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), simplified here with logos removed. 3D by three.js (MIT). Engine and vehicle names are only used to say what was simulated. This project isn't affiliated with their makers.
+Engine loops were rendered with [Engine Sim](https://github.com/ange-yaghi/engine-sim) by Ange Yaghi (MIT). The detailed car is [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) by Eric Chadwick, Darmstadt Graphics Group and Unity Fan ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), simplified here with logos removed. 3D by three.js (MIT). The optional natural voice is Kokoro (Apache-2.0) through kokoro-js. App icons come from the installed apps or their store listings and belong to their owners. Engine and vehicle names are only used to say what was simulated. This project isn't affiliated with their makers.
 
 Maps © OpenStreetMap contributors, tiles by OpenFreeMap. Radar by RainViewer. Prices by CoinGecko. Uses MapLibre GL JS (BSD-3-Clause), satellite.js (MIT), and the B612 and Saira typefaces (SIL Open Font License). The other vehicles and all engine models are original works.

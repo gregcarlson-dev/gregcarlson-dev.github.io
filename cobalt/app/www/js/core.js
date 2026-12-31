@@ -19,7 +19,7 @@ export const on = (ev, fn) => { (subs[ev] ||= new Set()).add(fn); return () => s
 export const emit = (ev, d) => subs[ev] && subs[ev].forEach(f => { try { f(d); } catch (e) { console.error(ev, e); } });
 
 export const settings = Object.assign({
-  theme: 'auto', agent: 'hu', zoom: 1, voice: 'best', trans: '4A', speak: true, warnCoolant: 230, warnVolt: 12.0, shift: 6000,
+  theme: 'auto', agent: 'hu', zoom: 1, voice: 'best', fun: {}, trans: '4A', speak: true, warnCoolant: 230, warnVolt: 12.0, shift: 6000,
   car: { make: 'Chevrolet', model: 'Cobalt', year: 2010, disp: 2.2 }
 }, store.get('settings', {}));
 export const saveSettings = () => { store.set('settings', settings); emit('settings', settings); };
@@ -83,6 +83,19 @@ export function moon(t = Date.now()) {
 
 let toastT;
 export function toast(msg, bad) { const e = $('#toast'); e.textContent = msg; e.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => e.className = '', bad ? 6000 : 3200); }
-export function say(text) { if (!settings.speak || !('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; speechSynthesis.speak(u); }
+// ---------- speech: the best voice on this device, or the natural one once it's downloaded ----------
+const NICE = [[/natural|neural|premium|enhanced|online|wavenet/i, 8], [/google us english|samantha|\b(ava|aria|jenny|emma|allison|zoe|joanna|michelle|ana|nova)\b/i, 5], [/female|zira|susan|hazel|karen|tessa|moira/i, 3], [/(^|[^e])male|\b(guy|david|mark|daniel|alex|fred|ryan|andrew|brian|christopher|eric|roger|steffan|james|george|albert|ralph|junior)\b/i, -9], [/en[-_]US/i, 4], [/x-(tpf|sfg|iob|iog|tpc)/i, 4], [/network/i, 2], [/espeak|compact|eloquence/i, -6]];
+export const voices = () => ('speechSynthesis' in window ? speechSynthesis.getVoices() : []).filter(v => /^en/i.test(v.lang)).map(v => [NICE.reduce((n, [r, p]) => n + (r.test(v.name + ' ' + v.lang) ? p : 0), 0), v]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+let ai = null, aiReady = false, sac, src, turn = 0; const asks = {};
+export function natural(cb) { // starts the on-device voice. cb gets progress from 0 to 1, 'ready' or an error
+  if (!ai) { ai = new Worker(new URL('./voiceai.js', import.meta.url), { type: 'module' }); ai.onmessage = ({ data: d }) => { if (d.ready) aiReady = true; if (d.id != null) { asks[d.id]?.(d); delete asks[d.id]; } natural.cb?.(d.ready ? 'ready' : d.error ? new Error(d.error) : d.progress); if (d.error && !aiReady) { ai.terminate(); ai = null; } }; ai.onerror = e => { natural.cb?.(new Error(e.message || 'It couldn’t load.')); ai = null; }; ai.postMessage({}); } natural.cb = cb; if (aiReady) cb?.('ready');
+}
+function system(text) { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text), l = voices(), v = l.find(x => x.name === settings.voice) || l[0]; if (v) { u.voice = v; u.lang = v.lang; } u.rate = 1.02; speechSynthesis.speak(u); }
+const FLAIR = { pirate: t => 'Arr! ' + t.replace(/\byou\b/gi, 'ye').replace(/\byour\b/gi, 'yer').replace(/\bmy\b/gi, 'me').replace(/\b(is|are)\b/gi, 'be').replace(/\bmiles\b/gi, 'leagues, matey,') , cowboy: t => 'Howdy, partner. ' + t.replace(/ing\b/g, 'in’').replace(/\byou\b/gi, 'y’all'), drama: t => 'In a world, where only one car could know. ' + t };
+export function say(text, plain) {
+  if (!settings.speak) return; if (!plain && FLAIR[settings.fun?.pilot]) text = FLAIR[settings.fun.pilot](text); const me = ++turn; try { src?.stop(); } catch {} globalThis.speechSynthesis?.cancel();
+  if (settings.voice !== 'natural' || !aiReady) return system(text); const late = setTimeout(() => { if (me === turn) { turn++; system(text); } }, plain ? 2500 : 6000); // never leave a warning waiting
+  asks[me] = d => { clearTimeout(late); if (me !== turn) return; if (d.error) return system(text); sac ||= new AudioContext(); sac.resume(); const b = sac.createBuffer(1, d.pcm.length, d.rate); b.copyToChannel(d.pcm, 0); src = sac.createBufferSource(); src.buffer = b; src.connect(sac.destination); src.start(); }; ai.postMessage({ id: me, text });
+}
 export const clock = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 export const ago = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hr ago' : Math.round(m / 1440) + ' days ago'; };

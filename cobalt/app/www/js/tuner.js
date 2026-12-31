@@ -1,5 +1,5 @@
 // Tuner: pick an engine and a vehicle, rev it, drive it through the gears, or let it follow your real car.
-import { $, $$, store, on, clamp, esc, toast, say } from './core.js';
+import { $, $$, store, on, clamp, esc, toast, settings } from './core.js';
 import { ENGINES, Drivetrain, cyl } from './engine.js';
 import { disp } from './drive.js'; import { shown, lay } from './layout.js';
 const VN = { cabin: 'Cabin', exhaust: 'Exhaust', outside: 'Outside' }, MODES = { rev: 'Rev', drive: 'Drive', car: 'My car' };
@@ -51,7 +51,7 @@ export function initTuner() {
   const key = v => e => { if (!shown('tuner') || garage.mode === 'car' || /INPUT|SELECT/.test(e.target.tagName) || !$('#sheet').hidden) return; const k = { ArrowUp: 'gas', w: 'gas', ' ': 'gas', ArrowDown: 'brk', s: 'brk' }[e.key]; if (k) { e.preventDefault(); if (!e.repeat) hold(k, v); } else if (v && !e.repeat && /^[eq]$/i.test(e.key)) dt0.shift(/e/i.test(e.key) ? 1 : -1); }; addEventListener('keydown', key(1)); addEventListener('keyup', key(0));
 }
 function swap() { const run = dt0.run; dt0.set(E()); if (run) dt0.start(); if (playing) useEngine().catch(() => toast('That engine’s sound couldn’t load. Check the connection.', true)); G3?.setEngine(E(), garage.engine); }
-const dress = () => G3?.setCar(garage.body, garage.paint, garage.rims, garage.stance);
+const dress = () => { G3?.toys(settings.fun); G3?.setCar(garage.body, garage.paint, garage.rims, garage.stance); }; let funny = ''; on('settings', () => { const k = [settings.fun?.eyes, settings.fun?.disco].join(); if (k !== funny) { funny = k; dress(); } });
 export function setEngine(id) { garage.engine = id; save(); swap(); col(); }
 
 // ---------- one step per frame, shared by the sound, the picture and the rev counter ----------

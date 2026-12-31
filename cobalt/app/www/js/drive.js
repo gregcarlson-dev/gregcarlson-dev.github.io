@@ -20,12 +20,12 @@ function size() {
 }
 let last = '', edge;
 export function draw(force) {
-  if (!geom || !W) return; const r = clamp(disp.show ?? disp.rpm, 0, disp.max || MAX), top = disp.max || MAX, shift = disp.max ? disp.max * .93 : settings.shift, over = r > shift, blink = over && (Date.now() / 90 | 0) % 2, key = Math.round(r / 12) + '|' + Math.round(disp.peak / 50) + '|' + (over ? blink : '') + top; if (!force && key === last) return; last = key;
+  if (!geom || !W) return; const r = clamp(disp.show ?? disp.rpm, 0, disp.max || MAX), top = disp.max || MAX, shift = disp.max ? disp.max * .93 : settings.shift, over = r > shift, blink = over && (Date.now() / 90 | 0) % 2, key = Math.round(r / 12) + '|' + Math.round(disp.peak / 50) + '|' + (over ? blink : '') + top; if (!force && key === last && !settings.fun?.rainbow) return; last = key;
   const { cells, slim, rem, tall } = geom, lvl = clamp((r - 700) / (shift - 700), 0, 1), c = heat(lvl), hot = `rgb(${c})`; g.clearRect(0, 0, W, H);
   for (const [x, y, w, h, v0] of cells) {
     const v = v0 / MAX * top, lit = v < r && r > 60, red = v >= shift;
     // Everything lit takes the current color; the tail runs a little cooler so the climb is easy to see.
-    if (lit) { const k = clamp(1 - (r - v) / top * .55, .45, 1), q = heat(lvl * k); g.fillStyle = blink ? '#fff' : `rgb(${q})`; } else g.fillStyle = red ? 'rgba(255,70,55,.45)' : slim ? 'rgba(127,140,170,.22)' : theme.un;
+    if (lit) { const k = clamp(1 - (r - v) / top * .55, .45, 1), q = heat(lvl * k); g.fillStyle = blink ? '#fff' : settings.fun?.rainbow ? `hsl(${(x * .5 - Date.now() * .12) % 360} 95% 58%)` : `rgb(${q})`; } else g.fillStyle = red ? 'rgba(255,70,55,.45)' : slim ? 'rgba(127,140,170,.22)' : theme.un;
     g.fillRect(x, y, w + (slim ? .5 : 0), h);
   }
   const e = edge ||= $('#edge'), a = settings.edge !== true ? 0 : clamp((lvl - .6) / .4, 0, 1); e.style.opacity = a * (blink ? .55 : .9); if (a) e.style.setProperty('--hot', hot); $('#rpm').style.color = lvl > .56 ? hot : '';
@@ -39,7 +39,7 @@ const VIT = `<div class="vit"><div id="v-cool"><span>Coolant</span><b>–</b></d
 let drawn = '';
 export function paintDrive() {
   const r = $('#v-drive'), l = layout(), n = KINDS[l.kind].n, key = l.kind; r.dataset.kind = l.kind;
-  if (drawn !== key) { drawn = key; r.innerHTML = `<div class="speed"><b id="spd">0</b><div>mph<span id="mpg"></span></div></div>${n ? `<div class="slots n${n}">${[...Array(n)].map((_, i) => `<div class="slot" id="s${i}"></div>`).join('')}</div>` : ''}${VIT}<div class="dots"></div>`; }
+  if (drawn !== key) { drawn = key; r.innerHTML = `<div class="speed"><b id="spd">0</b><div>mph<span id="mpg"></span></div><em id="silly"></em></div>${n ? `<div class="slots n${n}">${[...Array(n)].map((_, i) => `<div class="slot" id="s${i}"></div>`).join('')}</div>` : ''}${VIT}<div class="dots"></div>`; }
   for (let i = 0; i < n; i++) $('#s' + i).innerHTML = slotHtml(i);
   $('.dots', r).innerHTML = drive.list.length > 1 ? drive.list.map((x, i) => `<button data-ly="${i}" class="${i === drive.cur ? 'on' : ''}" aria-label="${esc(x.name)}"></button>`).join('') : '';
 }

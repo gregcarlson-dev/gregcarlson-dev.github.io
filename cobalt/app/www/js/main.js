@@ -1,4 +1,4 @@
-import { $, $$, on, emit, store, settings, loc, findHelper, helper, startGps, sunElevation, say, clock, clamp } from './core.js';
+import { $, $$, on, emit, store, settings, loc, findHelper, helper, startGps, sunElevation, say, natural, clock, clamp } from './core.js';
 import { initWidgets, drawBoard, live, hooks, board, viewOf, refreshAll } from './widgets.js';
 import { initTach, initDrive, paintDrive, draw as drawTach, disp, vitals } from './drive.js'; import { go, view, shown, setOpeners, initLayout } from './layout.js';
 import { initTuner, revs, stage, garage, isPlaying } from './tuner.js'; import { openMap, route } from './map.js'; import { initMusic, openMusic, playStation, playerCard } from './music.js';
@@ -23,9 +23,12 @@ on('obd', s => {
 setInterval(saveTrip, 15000); addEventListener('pagehide', saveTrip); on('link', l => { if (l.state === 'wait') { saveTrip(); fresh(); } if (l.state === 'off') saveTrip(); });
 
 // ---- warnings ----
-const said = {}; let hideT; function alertBar(k, t, speak) { if (said[k] && Date.now() - said[k] < 12e4) return; said[k] = Date.now(); const e = $('#alert'); e.textContent = t; e.hidden = false; clearTimeout(hideT); hideT = setTimeout(() => e.hidden = true, 9000); say(speak || t); }
+const said = {}; let hideT; function alertBar(k, t, speak) { if (said[k] && Date.now() - said[k] < 12e4) return; said[k] = Date.now(); const e = $('#alert'); e.textContent = t; e.hidden = false; clearTimeout(hideT); hideT = setTimeout(() => e.hidden = true, 9000); say(speak || t, true); }
 let lowV = 0; function warn(s) { const c = s.coolant == null ? 0 : s.coolant * 1.8 + 32; if (c >= settings.warnCoolant) alertBar('cool', `Coolant ${Math.round(c)}°F. Pull over and let it cool.`, `Warning. Coolant is ${Math.round(c)} degrees. Pull over and let the engine cool.`); if (s.volts && s.rpm > 900 && s.volts < settings.warnVolt) { if (!lowV) lowV = Date.now(); else if (Date.now() - lowV > 8000) alertBar('volt', `Battery ${s.volts.toFixed(1)} V while running. Check the alternator.`); } else lowV = 0; }
 const seen = new Set(store.get('seenAlerts', [])); on('widget', i => { const w = board.find(x => x.i === i); if (w?.id !== 'wx-alerts' || loc.demo) return; const v = viewOf(w).v; if (v?.tone === 'bad' && !seen.has(v.sub + v.rows[0]?.v)) { seen.add(v.sub + v.rows[0]?.v); store.set('seenAlerts', [...seen].slice(-20)); alertBar('wx', v.sub, 'Weather alert. ' + v.sub); } });
+
+// ---- the Toy box only loads if something in it is switched on ----
+let toys = null; const wake = async () => { if (!toys && Object.values(settings.fun || {}).some(Boolean)) toys = await import('./fun.js'); }; on('settings', wake); wake(); if (settings.voice === 'natural') setTimeout(() => natural(() => {}), 4000);
 
 // ---- one frame loop drives the tach, speed, sound, engine and car ----
 let pt = performance.now(), fr = 0; function frame(n) {
@@ -34,7 +37,7 @@ let pt = performance.now(), fr = 0; function frame(n) {
   if (disp.rpm > disp.peak || n - disp.peakT > 2500) { disp.peak = disp.rpm; disp.peakT = n; }
   const ph = revs(disp.rpm, s.load || 0, dt), rev = shown('tuner') && ph.revving; disp.show = rev ? ph.rpm : disp.rpm; if (rev && ph.rpm > disp.peak) { disp.peak = ph.rpm; disp.peakT = n; } drawTach(); if (shown('tuner')) stage(dt, disp.mph);
   if (++fr % 6 === 0) { const m = Math.round(disp.mph), sp = $('#spd'); if (sp) sp.textContent = m; $('#mspd').textContent = m; $('#rpm').textContent = (Math.round(disp.show / 10) * 10).toLocaleString(); const g = gear(s.rpm, s.mph, settings.trans); $('#gear').textContent = s.rpm == null ? '' : g ? ['', '1st', '2nd', '3rd', '4th', '5th'][g] : ''; }
-  if (fr % 20 === 0) vitals(s, trip, s.rpm == null ? '' : mpgTxt); requestAnimationFrame(frame);
+  if (fr % 20 === 0) vitals(s, trip, s.rpm == null ? '' : mpgTxt); toys?.tick(dt, disp.mph); requestAnimationFrame(frame);
 }
 const tick = () => { $('#clk').textContent = clock(Date.now()); const w = board.find(x => x.id === 'wx-now'), v = w && viewOf(w).v; $('#tmp').textContent = v ? v.big + '°F' : ''; }; setInterval(tick, 5000); on('widget', tick);
 

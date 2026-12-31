@@ -18,6 +18,7 @@ www/js/drive.js
 www/js/dsp.js
 www/js/engine.js
 www/js/float.js
+www/js/fun.js
 www/js/layout.js
 www/js/main.js
 www/js/map.js
@@ -30,6 +31,7 @@ www/js/settings.js
 www/js/sim.js
 www/js/tuner.js
 www/js/voice.js
+www/js/voiceai.js
 www/js/widgets.js
 www/js/worklet.js
 www/manifest.webmanifest

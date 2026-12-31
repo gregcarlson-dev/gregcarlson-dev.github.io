@@ -1,5 +1,17 @@
 # Release notes
 
+## Version 1.5
+*December 31, 2026*
+
+**New**
+- **Toy box** in Settings. Fireworks, a fireplace, hyperspace, a light show, a sketch pad, a magic answer ball and a whoopee cushion. Switches for rainbow revs, a red scanner, horse hooves, silly speed units, googly eyes, disco paint, and green screen or neon themes. Everything is off to start.
+- **Better voice.** The head unit now picks the most natural voice on the device, or you can choose one. There's also a natural AI voice that runs on the device after a one-time download of about 90 MB.
+- **Copilot personality.** Pirate, cowboy or movie trailer. Warnings always stay plain.
+- **Real app icons** on the Apps page, from the app itself or its store listing.
+
+**Not tested yet**
+- The natural voice on a phone. Slower phones may take a few seconds per sentence.
+
 ## Version 1.4
 *December 31, 2026*
 

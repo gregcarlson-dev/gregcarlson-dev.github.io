@@ -7,14 +7,16 @@ export const hooks = { go() {}, play() {} };
 let keys = store.get('keys', {});
 
 // ---------- fetching ----------
-export async function get(url, { text, headers, ms = 14000, keep } = {}) {
+export async function get(url, o = {}) { try { return await get1(url, o); } catch (e) { if (!e.again || o.ms) throw e; await new Promise(r => setTimeout(r, 1200)); return get1(url, o); } }
+const again = m => Object.assign(new Error(m), { again: true });
+async function get1(url, { text, headers, ms = 12000, keep } = {}) {
   const ck = 'raw:' + url; if (keep) { const c = store.get(ck); if (c && Date.now() - c.t < keep * 6e4) return c.v; }
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms); let r;
   try { r = await fetch(url, { headers, signal: ctl.signal, referrerPolicy: 'strict-origin-when-cross-origin' }); }
   catch (e) {
-    if (e.name === 'AbortError') throw new Error('The source took too long to answer.');
+    if (e.name === 'AbortError') throw again('The source took too long to answer.');
     if (!navigator.onLine) throw new Error('No internet connection.');
-    if (!helper.on) throw new Error('This source doesn’t allow web pages to read it. It works when the head unit runs on the phone.');
+    if (!helper.on) throw again('The source didn’t answer this web page. It may be busy, or it may only work when the head unit runs on the phone.');
     r = await fetch('/api/proxy?u=' + encodeURIComponent(url), { headers: { 'X-Head-Unit': '1' } });
   } finally { clearTimeout(tm); }
   if (r.status === 429) throw new Error('The source is busy right now. It will try again soon.');
@@ -33,7 +35,8 @@ export const def = id => id === 'custom' ? CUSTOM : byId[id];
 export const optsOf = (d, o = {}) => { const r = { ...o }; (d.cfg || []).forEach(f => { if (r[f.k] == null) r[f.k] = typeof f.d === 'function' ? f.d() : f.d; }); return r; };
 export const titleOf = w => { const d = def(w.id); return d.title ? d.title(optsOf(d, w.o)) : d.name; };
 let uid = Date.now(); const mk = (id, size = 's', o = {}) => ({ i: 'w' + (uid++).toString(36), id, o, size });
-const START = () => [mk('wx-now', 'w'), mk('rd-price'), mk('wx-alerts'), mk('nat-seen', 'w'), mk('sky-iss'), mk('car-recall'), mk('car-trip'), mk('ev-holiday'), mk('rd-gas', 'w'), mk('car-vitals')];
+const onPhone = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+const START = () => [mk('wx-now', 'w'), mk(onPhone ? 'rd-price' : 'wx-air'), mk('wx-alerts'), mk('nat-seen', 'w'), mk('sky-iss'), mk('car-recall'), mk('car-trip'), mk('ev-holiday'), mk('rd-gas', 'w'), mk('car-vitals')];
 export let board = store.get('board') || START(); board = board.filter(w => def(w.id));
 export let slots = store.get('slots') || [board.find(w => w.id === 'wx-now')?.i, board.find(w => w.id === 'rd-gas')?.i];
 const save = () => { store.set('board', board); store.set('slots', slots); emit('board'); };
@@ -48,6 +51,7 @@ function pump() { while (busy < 4 && queue.length) { const f = queue.shift(); bu
 const needsKey = d => d.key && !d.key.f.every(([k]) => keys[d.id]?.[k]);
 export function refresh(w, force) {
   const d = def(w.id), s = viewOf(w); if (s.loading) return s.loading;
+  if (d.phone && !helper.on) { s.err = 'phone'; emit('widget', w.i); return Promise.resolve(); }
   if (needsKey(d)) { s.err = 'key'; emit('widget', w.i); return Promise.resolve(); }
   const moved = d.loc && s.at && miles(s.at[0], s.at[1], loc.lat, loc.lon) > 3;
   if (!force && !moved && s.v && Date.now() - s.t < d.ttl * 6e4) return Promise.resolve();
@@ -61,7 +65,7 @@ document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.ta
 export const refreshAll = f => board.forEach(w => refresh(w, f));
 setInterval(() => { if (!document.hidden) board.forEach(w => { if (!def(w.id).builtin) refresh(w); }); }, 30000);
 setInterval(() => { if (!document.hidden) board.forEach(w => { if (def(w.id).builtin) refresh(w, true); }); }, 1000);
-on('place', () => refreshAll()); on('online', () => refreshAll());
+on('place', () => refreshAll()); on('helper', h => h.on && refreshAll()); on('online', () => refreshAll());
 
 // ---------- drawing ----------
 function bars(b) { if (!b?.length) return ''; const vs = b.map(x => +x.v || 0), mx = Math.max(...vs), mn = Math.min(...vs, mx > 40 ? Math.min(...vs) - (mx - Math.min(...vs)) * .6 - 1 : 0); return `<div class="bars">${b.map(x => `<span><b>${esc(x.t)}</b><i style="height:${mx === mn ? 0 : Math.max(2, ((+x.v || 0) - mn) / (mx - mn) * 100)}%"></i><em>${esc(x.l)}</em></span>`).join('')}</div>`; }
@@ -70,6 +74,7 @@ const rowHtml = (r, k) => { const act = r.go || r.play || r.url, tag = act ? 'bu
 export function body(s, size, d) {
   const v = s.v;
   if (s.err === 'key') return `<p class="msg">Needs a free key. Tap to set it up.</p>`;
+  if (s.err === 'phone') return `<p class="msg">Works when the head unit runs on the phone.</p>`;
   if (!v) return s.err ? `<p class="msg">${esc(s.err)}</p>` : `<p class="msg load">Loading ${esc(d.src)}</p>`;
   const len = String(v.big ?? '').length, n = size === 'l' ? 5 : size === 'w' ? 3 : size === 'd' ? 2 : 0;
   const head = `${v.big !== '' && v.big != null ? `<div class="big${len > 16 ? ' xl' : len > 7 ? ' lg' : ''} ${v.tone || ''}">${esc(v.big)}${v.unit ? `<small>${esc(v.unit)}</small>` : ''}</div>` : ''}${v.sub ? `<p class="sub${v.big === '' || v.big == null ? ' solo' : ''}">${esc(v.sub)}</p>` : ''}`;
@@ -100,7 +105,7 @@ export function drawLib() {
 function drawRes() {
   const r = $('.res', root()); if (cat === 'custom') return drawBuilder(r);
   const have = new Set(board.map(w => w.id)), l = CATALOG.filter(listed);
-  r.innerHTML = l.map(w => `<button class="item" data-id="${w.id}"><b>${esc(w.name)}</b><span>${esc(w.blurb)}</span><small>${esc(w.src)}${w.key ? '<i class="tag k">Free key</i>' : ''}${w.us ? '<i class="tag">US only</i>' : ''}${have.has(w.id) ? '<i class="tag ok">Added</i>' : ''}</small></button>`).join('') || '<p class="empty">Nothing matches. Try another word or category.</p>';
+  r.innerHTML = l.map(w => `<button class="item" data-id="${w.id}"><b>${esc(w.name)}</b><span>${esc(w.blurb)}</span><small>${esc(w.src)}${w.key ? '<i class="tag k">Free key</i>' : ''}${w.phone && !helper.on ? '<i class="tag">Phone only</i>' : ''}${w.us ? '<i class="tag">US only</i>' : ''}${have.has(w.id) ? '<i class="tag ok">Added</i>' : ''}</small></button>`).join('') || '<p class="empty">Nothing matches. Try another word or category.</p>';
 }
 
 // ---------- build your own: point it at any JSON address, tap the value you want ----------
@@ -125,7 +130,7 @@ export function showWidget(id, w) { // w = placed widget, or none when browsing
     p.innerHTML = s.err === 'key' ? '' : !v ? body(s, 'l', d) : `${v.img ? `<img class="hero" src="${esc(v.img)}" alt="">` : ''}${v.radar ? radar(v.radar) : ''}${v.big !== '' && v.big != null ? `<div class="big ${String(v.big).length > 16 ? 'xl' : String(v.big).length > 7 ? 'lg' : ''} ${v.tone || ''}">${esc(v.big)}${v.unit ? `<small>${esc(v.unit)}</small>` : ''}</div>` : ''}<p class="sub">${esc(v.sub)}</p>${bars(v.bars)}<div class="rows">${(v.rows || []).map((r, k) => rowHtml(r, k)).join('')}</div>${s.err ? `<p class="msg">Showing the last good data. ${esc(s.err)}</p>` : ''}<p class="credit">${[v.credit, d.builtin ? '' : 'Updated ' + ago(s.t)].filter(Boolean).map(esc).join('. ')}</p>`;
     $('[data-s="say"]').hidden = !v?.say;
   };
-  openSheet(`<h2 id="shh">${esc(titleOf(t))}</h2><p class="meta">${esc(d.src)}. ${every(d)}.${d.loc && loc.demo ? ` Using ${esc(loc.name)} until you turn on location.` : ''}</p>${keyHtml(d)}${d.phone && !helper.on ? '<p class="msg">This one only works when the head unit runs on the phone.</p>' : ''}<div id="pv" class="pv"></div>${cfgHtml(d, optsOf(d, t.o))}
+  openSheet(`<h2 id="shh">${esc(titleOf(t))}</h2><p class="meta">${esc(d.src)}. ${every(d)}.${d.loc && loc.demo ? ` Using ${esc(loc.name)} until you turn on location.` : ''}</p>${keyHtml(d)}<div id="pv" class="pv"></div>${cfgHtml(d, optsOf(d, t.o))}
   <div class="acts">${w ? `<button class="btn" data-s="pin0">${slots[0] === w.i ? 'On Drive, left' : 'Put on Drive, left'}</button><button class="btn" data-s="pin1">${slots[1] === w.i ? 'On Drive, right' : 'Put on Drive, right'}</button><button class="btn" data-s="re">Refresh</button>` : `<button class="btn main" data-s="add">Add widget</button>`}<button class="btn" data-s="say" hidden>Read aloud</button>${d.docs ? `<a class="btn" href="${d.docs}" target="_blank" rel="noopener">About this source</a>` : ''}</div>`);
   paint(); const off = on('widget', i => i === t.i && paint()), off2 = on('sheetclose', () => { off(); off2(); }); refresh(t);
   const s = sheet();
@@ -158,7 +163,7 @@ export function initWidgets() {
 
 // Runs every key-free widget once and reports which answered. Used by Settings > Check all sources.
 export async function selfTest(cb) {
-  const l = CATALOG.filter(w => !w.key && !w.builtin && w.id !== 'car-vin' && w.id !== 'rd-eta'), out = [];
+  const l = CATALOG.filter(w => !w.key && !w.builtin && !(w.phone && !helper.on) && w.id !== 'car-vin' && w.id !== 'rd-eta'), out = [];
   for (const d of l) { const t0 = performance.now(); let r; try { const v = await d.run(ctx(), optsOf(d, {})); r = { ok: true, t: [v.big, v.unit, v.sub].filter(x => x !== '' && x != null).join(' ').slice(0, 90) || 'OK' }; } catch (e) { r = { ok: false, t: e.message }; } r = { id: d.id, name: d.name, src: d.src, ms: Math.round(performance.now() - t0), ...r }; out.push(r); cb?.(r, out.length, l.length); }
   return out;
 }

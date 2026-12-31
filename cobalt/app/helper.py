@@ -17,7 +17,7 @@ VERSION = '1.0.0'
 HOME = os.environ.get('COBALT_HOME', os.path.expanduser('~/cobalt')); WWW = os.path.join(HOME, 'www')
 PORT = int(os.environ.get('COBALT_PORT', '8080')); HOSTS = {f'127.0.0.1:{PORT}', f'localhost:{PORT}'}
 ALLOW = {'api.open-meteo.com', 'air-quality-api.open-meteo.com', 'api.weather.gov', 'api.rainviewer.com', 'celestrak.org', 'services.swpc.noaa.gov',
-         'll.thespacedevs.com', 'api.nasa.gov', 'www.fueleconomy.gov', 'overpass-api.de', 'photon.komoot.io', 'routing.openstreetmap.de', 'epqs.nationalmap.gov',
+         'll.thespacedevs.com', 'api.nasa.gov', 'www.fueleconomy.gov', 'overpass-api.de', 'overpass.private.coffee', 'photon.komoot.io', 'routing.openstreetmap.de', 'epqs.nationalmap.gov',
          'hazards.fema.gov', 'api.nhtsa.gov', 'vpic.nhtsa.dot.gov', 'api.bigdatacloud.net', 'en.wikipedia.org', 'earthquake.usgs.gov', 'api.inaturalist.org',
          'api.waterdata.usgs.gov', 'app.ticketmaster.com', 'api.seatgeek.com', 'date.nager.at', 'hn.algolia.com', 'api.spaceflightnewsapi.net', 'icanhazdadjoke.com',
          'opentdb.com', 'api.coingecko.com', 'api.frankfurter.dev', 'all.api.radio-browser.info', 'de1.api.radio-browser.info', 'de2.api.radio-browser.info', 'fi1.api.radio-browser.info'}

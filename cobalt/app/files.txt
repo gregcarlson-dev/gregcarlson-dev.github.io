@@ -25,7 +25,9 @@ www/js/main.js
 www/js/map.js
 www/js/more.js
 www/js/music.js
+www/js/names.js
 www/js/obd.js
+www/js/people.js
 www/js/pins.js
 www/js/route.js
 www/js/scene3d.js
@@ -36,6 +38,7 @@ www/js/voice.js
 www/js/voiceai.js
 www/js/widgets.js
 www/js/worklet.js
+www/js/world.js
 www/manifest.webmanifest
 www/model/ao.webp
 www/model/burst.webp

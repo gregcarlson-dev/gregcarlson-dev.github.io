@@ -1,5 +1,18 @@
 # Release notes
 
+## Version 1.9
+*December 31, 2026*
+
+**New**
+- **Scenery to drive through:** mountains, desert, snow, volcano, off-road, mud, coast and city at night. It rolls by with your speed. Mud builds up on the paint, dust and snow kick up behind you, and rough ground works the suspension.
+- **Eleven vehicles**, all original designs: Kestrel compact, Pepper hot hatch, Wayfarer wagon, Homestead minivan, Ridgeback SUV, Haybale pickup, Bruiser muscle car, Loaf micro van, Boulevard limo, Comet concept car and the Iron Pony motorcycle.
+- **Drivers:** George Washington, an astronaut, a cowboy, a grandma, a robot or a gorilla. Choose sunglasses, and an arm out the window or on the wheel. They ride the motorcycle too.
+- The default is now a black compact on plain steel wheels, driven by George Washington in the mountains.
+
+**Changed**
+- Buildings turn see-through while you navigate, so they never hide the road.
+- Bus stops and parking lots no longer clutter the map.
+
 ## Version 1.8
 *December 31, 2026*
 

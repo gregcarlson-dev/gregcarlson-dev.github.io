@@ -162,3 +162,4 @@ html[data-skin=vapor]{--bg:#17062e;--top:#2a0a52;--fg:#ffeaff;--dim:#c79bea;--li
 [data-map=clean] #mform{display:none}[data-map=clean] body:not(.nav) .mapui{display:none}.maplibregl-ctrl-bottom-right{right:6rem!important}
 @media (orientation:portrait){.mapui{width:calc(100% - 6.5rem)}body.nav .mapui{width:calc(100% - 2rem);pointer-events:none}body.nav .mapbtn{top:16rem}body.nav #mf{bottom:9.5rem}}
 body.nav .mapres .seg.wrap{flex-wrap:nowrap}body.nav .ahh h2{font-size:1.15rem}body.nav .mapres .card{padding:.4rem 0;gap:.45rem}body.nav .mapres .seg button{min-height:2.7rem}
+#tcol .pick small{display:block;font-weight:500;opacity:.8;font-size:.82rem}#tcol>.seg{display:flex;gap:.3rem;overflow:visible}#tcol>.seg button{flex:1 1 auto;padding:0 .45rem;font-size:.9rem;text-align:center;min-width:0}

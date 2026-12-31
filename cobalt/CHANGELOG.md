@@ -1,5 +1,22 @@
 # Release notes
 
+## Version 1.8
+*December 31, 2026*
+
+**New**
+- **Full navigation inside the app.** Search, review the route and its alternatives, add, reorder or remove stops, then drive with turn-by-turn directions, lane arrows, voice, arrival time and automatic rerouting.
+- **Place cards.** Tap a place on the map for its hours, a call button, its website and directions. Press and hold to drop a pin.
+- **Along the way.** Gas, food, coffee, things to do, rest areas, EV charging and hotels about 5 minutes, 30 minutes, 1, 2 or 3 hours down the road, before you leave or while driving.
+- **Gas advice.** Tells you when to fill up from the car's fuel level, or the level you pick.
+- **Find me** button at the bottom right of the map.
+
+**Good to know**
+- Arrival times don't include live traffic. No free source offers it without an account.
+- Place hours and phone numbers come from OpenStreetMap, so some places won't have them.
+
+**Not tested yet**
+- Turn-by-turn on a real drive with GPS.
+
 ## Version 1.7
 *December 31, 2026*
 

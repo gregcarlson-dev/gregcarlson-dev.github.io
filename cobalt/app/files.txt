@@ -27,6 +27,7 @@ www/js/more.js
 www/js/music.js
 www/js/obd.js
 www/js/pins.js
+www/js/route.js
 www/js/scene3d.js
 www/js/settings.js
 www/js/sim.js

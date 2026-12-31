@@ -8,7 +8,7 @@ addEventListener('error', e => e.message && note('A small error was skipped', e.
 
 let alive = performance.now(), faults = 0, faultT = 0, state = () => ({}); export const beat = n => { alive = n; };
 export function fault(e, where) { const n = performance.now(); if (n - faultT > 1e4) { faults = 0; faultT = n; } if (++faults === 1) { console.error(e); note(where + ' hit a problem', e?.message || e); } if (faults > 240) restart('the screen kept failing'); }
-const keep = clean => { try { store.set('resume', { ...state(), at: Date.now(), clean: !!clean }); } catch {} };
+const keep = clean => { if (leaving && !clean) return; try { store.set('resume', { ...state(), at: Date.now(), clean: !!clean }); } catch {} };
 export function restart(why) { const n = Date.now(), r = store.get('restarts', []).filter(t => n - t < 6e5); if (r.length >= 3) return; store.set('restarts', [n, ...r]); note('App restarted itself', why); keep(false); leaving = true; location.reload(); }
 let leaving = false;
 // What was going on before, if the app stopped without being closed
@@ -18,5 +18,5 @@ export function watch({ now, heal, loop }) {
   setInterval(async () => { const t = performance.now(), gap = t - last; last = t; n++; if (document.hidden) return; if (gap > 6000) alive = t; // the phone was asleep, nothing is wrong
     if (t - alive > 5000) { alive = t; note('Screen updates restarted'); loop(); } for (const f of heal) try { const m = await f(); if (m) note(m); } catch (e) { note('A repair failed', e.message); }
     if (n % 5 === 0) keep(); if (n % 10 === 0) { if (!helper.on) findHelper(); page('here'); } if (n % 20 === 0) { const m = await healGps(); m && note(m); } }, 1000);
-  document.addEventListener('visibilitychange', () => { page(document.hidden ? 'away' : 'here'); keep(); last = alive = performance.now(); }); addEventListener('pagehide', () => { if (leaving) return; page('away'); keep(!document.wasDiscarded && !document.hidden); }); page('here'); keep();
+  let wasHidden = document.hidden; document.addEventListener('visibilitychange', () => { if (leaving) return; wasHidden = document.hidden; page(document.hidden ? 'away' : 'here'); keep(); last = alive = performance.now(); }); addEventListener('pagehide', () => { if (leaving) return; leaving = true; page('away'); keep(!document.hidden || !wasHidden); }); addEventListener('pageshow', e => { if (e.persisted) leaving = false; }); page('here'); keep();
 }

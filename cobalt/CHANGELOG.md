@@ -1,5 +1,11 @@
 # Release notes
 
+## Version 2.2.1
+*December 31, 2026*
+
+**Fixed**
+- Closing the head unit normally and opening it again no longer counts as a crash, so the engine sound doesn't start by itself.
+
 ## Version 2.2
 *December 31, 2026*
 

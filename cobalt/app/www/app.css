@@ -165,3 +165,4 @@ body.nav .mapres .seg.wrap{flex-wrap:nowrap}body.nav .ahh h2{font-size:1.15rem}b
 #tcol .pick small{display:block;font-weight:500;opacity:.8;font-size:.82rem}#tcol>.seg{display:flex;gap:.3rem;overflow:visible}#tcol>.seg button{flex:1 1 auto;padding:0 .45rem;font-size:.9rem;text-align:center;min-width:0}
 
 .mend{border-bottom:1px solid var(--line)}.mend summary{padding:.9rem 0;cursor:pointer;min-height:48px}.mend summary small{display:block;opacity:.75}
+#prof .set>div:first-child{flex:1}#prof .set{gap:.6rem}#prof #pname{width:16rem;max-width:42vw}

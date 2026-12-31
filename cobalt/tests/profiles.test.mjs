@@ -1,0 +1,6 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+const mem = {}; globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; }, removeItem: k => { delete mem[k]; } };
+const { merge, save, snapshot } = await import('../app/www/js/profiles.js');
+test('the newest copy of a profile wins on every device', () => { const m = merge([{ id: 'a', at: 5, name: 'new' }, { id: 'b', at: 1, name: 'only here' }], [{ id: 'a', at: 3, name: 'old' }, { id: 'c', at: 2, name: 'only there' }]); assert.deepEqual(m.map(p => p.name).sort(), ['new', 'only here', 'only there']); });
+test('a deletion travels, unless the profile was saved again later', () => { const now = Date.now(); assert.ok(merge([{ id: 'a', at: now - 9, name: 'x' }], [{ id: 'a', at: now, gone: true }])[0].gone); assert.equal(merge([{ id: 'a', at: now + 9, name: 'back' }], [{ id: 'a', at: now, gone: true }])[0].name, 'back'); });
+test('private data never goes into a profile', () => { for (const k of ['keys', 'trips', 'places', 'loc', 'scan', 'wifi', 'trip']) mem['hu:' + k] = '"secret"'; mem['hu:garage'] = '{"body":"chopper"}'; const s = JSON.stringify(save('Road trip')); assert.ok(!s.includes('secret')); assert.equal(snapshot().garage.body, 'chopper'); });

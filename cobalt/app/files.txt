@@ -32,6 +32,7 @@ www/js/obd.js
 www/js/own.js
 www/js/people.js
 www/js/pins.js
+www/js/profiles.js
 www/js/route.js
 www/js/scene3d.js
 www/js/settings.js

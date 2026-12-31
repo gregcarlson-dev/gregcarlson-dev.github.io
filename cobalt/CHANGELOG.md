@@ -1,5 +1,22 @@
 # Release notes
 
+## Version 2.1
+*December 31, 2026*
+
+**New**
+- **Settings profiles.** Save the whole setup under a name and switch between them. Move them as a file, or sync them through a private folder in your own Google Drive once Google sign-in is set up. API keys, trips and places are never included.
+- **Driver accessories:** a cigar with real smoke, a shotgun and a holstered pistol, each on or off for any driver.
+- Drivers have sculpted faces, and their hands now hold the steering wheel or the grips.
+- Settings shows the version number.
+
+**Changed**
+- Engine sound only by default. Wind noise is now a switch on the Tuner's Sound tab.
+
+**Fixed**
+- In the limo, the driver sat mid-car with a very long arm. Every driver now sits behind the wheel in every vehicle.
+- Low cars no longer hide the driver below the window.
+- Your own models with hundreds of small pieces are joined, so they run faster.
+
 ## Version 2.0
 *December 31, 2026*
 

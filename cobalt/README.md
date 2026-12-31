@@ -78,6 +78,7 @@ Android apps and music ◀──▶ phone helper ─────┘
 - **`app/www/js/dsp.js`**: engine sound. Blends loops of the chosen engine by crank angle, rpm and load inside an AudioWorklet. The loops in `snd/` were rendered offline with Engine Sim.
 - **`app/www/js/engine.js`**: the engines, and the rev limiter, gearbox and heat behind them.
 - **`app/www/js/scene3d.js`**: the 3D engine and vehicles, drawn with three.js. `speed.js` adds per-pixel motion blur, `bikes.js` the motorcycles, and `own.js` loads your own model.
+- **`app/www/js/profiles.js`**: named settings profiles, with optional sync to the user's own Google Drive app folder. No server and no secret keys.
 - **`app/www/js/guard.js`**: the watchdog. It restarts any part that stops and restores the session after a crash.
 - **`app/www/js/agents.js`**: works out which AI app a question is for and hands it over.
 - **`app/helper.py`**: runs in Termux on the phone. It listens only on the phone itself, rejects requests from other websites, fetches only from the sources in its list, and blocks OBD commands that clear or control anything.
